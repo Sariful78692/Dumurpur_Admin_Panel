@@ -49,7 +49,7 @@ function App() {
   const CLOUD_NAME = "ydypoxjj";
   const UPLOAD_PRESET = "App_database";
 
-  // ফায়ারবেস লাইভ রিয়েল-টাইম লিসেনার (অটো রিফ্রেশ)
+  // ফায়ারবেস লাইভ রিয়েল-টাইম লিসেনার (অটো রিফ্রেশ)
   useEffect(() => {
     const unsubQuotes = onSnapshot(collection(db, "quotes"), (snapshot) => {
       const fetchedQuotes = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -89,7 +89,7 @@ function App() {
     };
   }, []);
 
-  // ক্লাউডারিতে ফাইল আপলোড করার ফিক্সড ফাংশন (auto/upload ব্যবহার করা হয়েছে)
+  // ক্লাউডারিতে ফাইল আপলোড করার ফিক্সড ফাংশন
   const uploadToCloudinaryWithProgress = (file, onProgress) => {
     return new Promise((resolve, reject) => {
       const formData = new FormData();
@@ -129,7 +129,7 @@ function App() {
     }
     setUploading(false);
     setUploadProgress(0);
-    alert("আপলোড বাতিল করা হয়েছে!");
+    alert("আপলোড বাতিল করা হয়েছে!");
   };
 
   // ---------------- SAVE FUNCTIONS ----------------
@@ -183,7 +183,7 @@ function App() {
         let imageUrl = "";
         if (noticeImage) imageUrl = await uploadToCloudinaryWithProgress(noticeImage, () => {});
         await addDoc(collection(db, "notices"), { title: noticeTitle, description: noticeDesc, imageUrl: imageUrl, dateAdded: new Date() });
-        alert("বিজ্ঞপ্তি প্রকাশিত হয়েছে!"); 
+        alert("বিজ্ঞপ্তি প্রকাশিত হয়েছে!"); 
         setNoticeTitle(''); setNoticeDesc(''); setNoticeImage(null); setNoticeUploading(false);
       } catch (error) { alert("সমস্যা হয়েছে।"); setNoticeUploading(false); }
     } else { alert("শিরোনাম এবং বিবরণ লিখুন!"); }
@@ -389,7 +389,7 @@ function App() {
 
         {/* Quotes List */}
         <div style={{ flex: '1 1 300px' }}>
-          <h3 style={{ borderBottom: '2px solid #4CAF50', paddingBottom: '5px' }}>Quotes List</h3>
+          <h3 style={{ borderBottom: '2px solid #4CAF50', paddingBottom: '5px' }}>Quotes List (বাণী)</h3>
           {quotesList.map((item) => (
             <div key={item.id} style={boxStyle}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
@@ -428,6 +428,8 @@ function App() {
               </div>
               <div style={{ marginTop: '10px' }}>
                 <button onClick={() => handleEdit("contacts", item.id, "name", item.name)} style={{ ...btnStyle, backgroundColor: '#FFC107', color: 'black', marginLeft: 0 }}>Edit Name</button>
+                {/* নতুন যুক্ত করা Edit Number বাটন */}
+                <button onClick={() => handleEdit("contacts", item.id, "phone", item.phone)} style={{ ...btnStyle, backgroundColor: '#4CAF50' }}>Edit Number</button>
                 <button onClick={() => handleDelete("contacts", item.id)} style={{ ...btnStyle, backgroundColor: '#F44336' }}>Delete</button>
               </div>
             </div>
@@ -452,6 +454,8 @@ function App() {
               </div>
               <div style={{ marginTop: '10px' }}>
                 <button onClick={() => handleEdit("notices", item.id, "title", item.title)} style={{ ...btnStyle, backgroundColor: '#03A9F4', marginLeft: 0 }}>Edit Title</button>
+                {/* নতুন যুক্ত করা Edit Notice বাটন */}
+                <button onClick={() => handleEdit("notices", item.id, "description", item.description)} style={{ ...btnStyle, backgroundColor: '#FFC107', color: 'black' }}>Edit Notice</button>
                 <button onClick={() => handleDelete("notices", item.id)} style={{ ...btnStyle, backgroundColor: '#F44336' }}>Delete</button>
               </div>
             </div>
