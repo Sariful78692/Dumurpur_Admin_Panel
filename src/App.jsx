@@ -45,7 +45,7 @@ function App() {
   const [jiboniImage, setJiboniImage] = useState(null);
   const [jiboniUploading, setJiboniUploading] = useState(false);
 
-  // Edit Modal State (বড় বক্সের জন্য)
+  // Edit Modal State (বড় বক্সের জন্য)
   const [editModal, setEditModal] = useState({ isOpen: false, collectionName: '', id: '', fieldToUpdate: '', value: '' });
 
   // Cloudinary Settings
@@ -217,7 +217,7 @@ function App() {
 
   // আপডেটেড এডিট ফাংশন
   const handleEdit = async (collectionName, id, fieldToUpdate, oldValue) => {
-    // যদি ফিল্ডটি বড় লেখার জন্য হয় (description বা bani) তবে কাস্টম বড় বক্স খুলবে
+    // যদি ফিল্ডটি বড় লেখার জন্য হয় (description বা bani) তবে কাস্টম বড় বক্স খুলবে
     if (fieldToUpdate === 'description' || fieldToUpdate === 'bani') {
       setEditModal({ isOpen: true, collectionName, id, fieldToUpdate, value: oldValue });
     } else {
@@ -233,7 +233,7 @@ function App() {
     }
   };
 
-  // বড় বক্স থেকে ডেটা সেভ করার ফাংশন
+  // বড় বক্স থেকে ডেটা সেভ করার ফাংশন
   const handleSaveModal = async () => {
     try {
       await updateDoc(doc(db, editModal.collectionName, editModal.id), { [editModal.fieldToUpdate]: editModal.value });
@@ -251,7 +251,7 @@ function App() {
   return (
     <div style={{ padding: '20px', fontFamily: 'sans-serif', maxWidth: '1100px', margin: '0 auto', backgroundColor: '#f4f7f6', position: 'relative' }}>
       
-      {/* বড় এডিট বক্স (Modal) */}
+      {/* বড় এডিট বক্স (Modal) */}
       {editModal.isOpen && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000, padding: '20px' }}>
           <div style={{ backgroundColor: 'white', padding: '25px', borderRadius: '8px', width: '100%', maxWidth: '600px', boxShadow: '0 4px 15px rgba(0,0,0,0.2)' }}>
@@ -262,7 +262,8 @@ function App() {
               style={{ width: '100%', height: '200px', padding: '12px', fontSize: '15px', border: '1px solid #ccc', borderRadius: '5px', marginBottom: '20px', resize: 'vertical' }}
             />
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-              <button onClick={() => setEditModal({ isOpen: false, collectionName: '', id: '', fieldToUpdate: '', value: '' })} style={{ padding: '10px 20px', cursor: 'pointer', border: '1px solid #ccc', borderRadius: '4px', backgroundColor: '#f9f9f9', fontWeight: 'bold' }}>Cancel</button>
+              {/* Cancel বাটনটি লাল রঙের করা হয়েছে */}
+              <button onClick={() => setEditModal({ isOpen: false, collectionName: '', id: '', fieldToUpdate: '', value: '' })} style={{ padding: '10px 20px', cursor: 'pointer', border: 'none', borderRadius: '4px', backgroundColor: '#F44336', color: 'white', fontWeight: 'bold' }}>Cancel</button>
               <button onClick={handleSaveModal} style={{ padding: '10px 20px', backgroundColor: '#4CAF50', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>Save Changes</button>
             </div>
           </div>
