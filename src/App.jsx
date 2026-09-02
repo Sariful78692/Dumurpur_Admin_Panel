@@ -33,6 +33,7 @@ function App() {
   const [pdfsList, setPdfsList] = useState([]);
   const [noticesList, setNoticesList] = useState([]);
   const [jiboniList, setJiboniList] = useState([]);
+  const [pushTokens, setPushTokens] = useState([]);
 
   // Form States
   const [author, setAuthor] = useState(''); const [quoteTitle, setQuoteTitle] = useState(''); const [quoteOrder, setQuoteOrder] = useState(''); const [quote, setQuote] = useState(''); const [quoteImage, setQuoteImage] = useState(null); const [quoteUploading, setQuoteUploading] = useState(false);
@@ -41,6 +42,11 @@ function App() {
   const [noticeTitle, setNoticeTitle] = useState(''); const [noticeDesc, setNoticeDesc] = useState(''); const [noticeImage, setNoticeImage] = useState(null); const [noticeUploading, setNoticeUploading] = useState(false);
   const [jiboniTitle, setJiboniTitle] = useState(''); const [jiboniDesc, setJiboniDesc] = useState(''); const [jiboniOrder, setJiboniOrder] = useState(''); const [jiboniImage, setJiboniImage] = useState(null); const [jiboniUploading, setJiboniUploading] = useState(false);
   const [editModal, setEditModal] = useState({ isOpen: false, collectionName: '', id: '', fieldToUpdate: '', value: '' });
+
+  // Notification State
+  const [notifyTitle, setNotifyTitle] = useState('');
+  const [notifyBody, setNotifyBody] = useState('');
+  const [isSendingNotify, setIsSendingNotify] = useState(false);
 
   const CLOUD_NAME = "ydypoxjj";
   const UPLOAD_PRESET = "App_database";
@@ -73,8 +79,12 @@ function App() {
       fetchedJiboni.sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
       setJiboniList(fetchedJiboni); setStats(prev => ({ ...prev, jibonis: snapshot.size }));
     });
+    const unsubTokens = onSnapshot(collection(db, "push_tokens"), (snapshot) => {
+      const tokens = snapshot.docs.map(doc => doc.data().token);
+      setPushTokens(tokens);
+    });
 
-    return () => { unsubAuth(); unsubQuotes(); unsubContacts(); unsubPdfs(); unsubNotices(); unsubJiboni(); };
+    return () => { unsubAuth(); unsubQuotes(); unsubContacts(); unsubPdfs(); unsubNotices(); unsubJiboni(); unsubTokens(); };
   }, []);
 
   const handleLogin = () => {
@@ -87,7 +97,7 @@ function App() {
   };
 
   const handleSaveSettings = async () => {
-    if(newUsername === "" || newPassword === "" || newRecoveryCode === "") { alert("কোনো ঘর ফাঁকা রাখা যাবে না!"); return; }
+    if(newUsername === "" || newPassword === "" || newRecoveryCode === "") { alert("কোনো ঘর ফাঁকা রাখা যাবে ঘাটবে না!"); return; }
     try {
       await updateDoc(doc(db, "admin_credentials", authDocId), { username: newUsername, password: newPassword, recoveryCode: newRecoveryCode });
       alert("অ্যাডমিন সেটিংস সফলভাবে আপডেট হয়েছে!"); setShowSettingsModal(false);
@@ -106,6 +116,22 @@ function App() {
       alert("পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে! এবার নতুন পাসওয়ার্ড দিয়ে লগইন করুন।");
       setShowForgotModal(false); setForgotStep(1); setForgotRecoveryCode(''); setNewForgotPass('');
     } catch (e) { alert("সমস্যা হয়েছে!"); }
+  };
+
+  const handleSendNotification = async () => {
+    if (!notifyTitle || !notifyBody) { alert("নোটিফিকেশনের শিরোনাম ও মেসেজ লিখুন!"); return; }
+    if (pushTokens.length === 0) { alert("এখনো কোনো ইউজার অ্যাপটি ইন্সটল করেনি!"); return; }
+    setIsSendingNotify(true);
+    try {
+      const messages = pushTokens.map(token => ({ to: token, sound: 'default', title: notifyTitle, body: notifyBody }));
+      await fetch('https://exp.host/--/api/v2/push/send', {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Accept-encoding': 'gzip, deflate', 'Content-Type': 'application/json' },
+        body: JSON.stringify(messages),
+      });
+      alert("সবার কাছে নোটিফিকেশন পাঠানো হয়েছে!"); setNotifyTitle(''); setNotifyBody('');
+    } catch (error) { alert("নোটিফিকেশন পাঠাতে সমস্যা হয়েছে।"); }
+    setIsSendingNotify(false);
   };
 
   const uploadToCloudinaryWithProgress = (file, onProgress) => {
@@ -216,12 +242,10 @@ function App() {
     } catch (error) { alert("Error updating data."); }
   };
 
-  // স্টাইলিং - ফন্ট সাইজ এবং প্যাডিং কিছুটা ছোট করা হয়েছে
   const boxStyle = { padding: '12px', border: '1px solid #ddd', borderRadius: '5px', marginBottom: '10px', backgroundColor: '#fff' };
   const btnStyle = { padding: '5px 10px', marginLeft: '5px', marginTop: '5px', cursor: 'pointer', border: 'none', borderRadius: '3px', color: 'white', fontSize: '12px' };
-  const inputStyle = { width: '100%', padding: '6px 8px', marginBottom: '10px', border: '1px solid #ccc', borderRadius: '4px', boxSizing: 'border-box', fontSize: '13px' };
+  const inputStyle = { width: '100%', padding: '6px 8px', marginBottom: '10px', border: '1px solid #ccc', borderRadius: '4px', boxSizing: 'border-box', fontSize: '13px', outline: 'none' };
 
-  // Sidebar Menu Items List (ড্যাশবোর্ড এবং অ্যাড আলাদা করা হয়েছে)
   const menuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: '🏠' },
     { id: 'add', label: 'Add Content', icon: '➕' },
@@ -235,20 +259,28 @@ function App() {
   if (!isLoggedIn) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: '#f4f7f6', fontFamily: 'sans-serif' }}>
-        <div style={{ padding: '40px 30px', backgroundColor: 'white', borderRadius: '10px', boxShadow: '0 4px 20px rgba(0,0,0,0.1)', width: '100%', maxWidth: '350px', textAlign: 'center' }}>
+        {/* CSS Animation Styles */}
+        <style>{`
+          .hover-btn { transition: all 0.3s ease; }
+          .hover-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.15); filter: brightness(1.05); }
+          .hover-btn:active { transform: translateY(0); box-shadow: none; }
+          input:focus, textarea:focus { border-color: #4CAF50 !important; box-shadow: 0 0 5px rgba(76, 175, 80, 0.3); }
+        `}</style>
+
+        <div className="card-hover" style={{ padding: '40px 30px', backgroundColor: 'white', borderRadius: '10px', boxShadow: '0 4px 20px rgba(0,0,0,0.1)', width: '100%', maxWidth: '350px', textAlign: 'center', transition: 'all 0.3s ease' }}>
           <h2 style={{ marginBottom: '25px', color: '#0f562a', fontSize: '22px' }}>Admin Login</h2>
           <input type="text" placeholder="User ID" value={usernameInput} onChange={(e) => setUsernameInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleLogin()} style={{ ...inputStyle, padding: '10px', fontSize: '14px', marginBottom: '15px' }} />
           <input type="password" placeholder="Password" value={passwordInput} onChange={(e) => setPasswordInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleLogin()} style={{ ...inputStyle, padding: '10px', fontSize: '14px', marginBottom: '20px' }} />
-          <button onClick={handleLogin} style={{ width: '100%', padding: '10px', backgroundColor: '#4CAF50', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold', fontSize: '15px', marginBottom: '10px' }}>Login</button>
+          <button className="hover-btn" onClick={handleLogin} style={{ width: '100%', padding: '10px', backgroundColor: '#4CAF50', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold', fontSize: '15px', marginBottom: '10px' }}>Login</button>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '10px' }}>
             <span onClick={() => { setShowForgotModal(true); setForgotStep(1); setForgotType('username'); }} style={{ color: '#2196F3', cursor: 'pointer', fontSize: '12px', textDecoration: 'underline' }}>Forgot Username?</span>
             <span onClick={() => { setShowForgotModal(true); setForgotStep(1); setForgotType('password'); }} style={{ color: '#2196F3', cursor: 'pointer', fontSize: '12px', textDecoration: 'underline' }}>Forgot Password?</span>
           </div>
         </div>
 
-        {/* Forgot Username/Password Modal */}
+        {/* Forgot Modal */}
         {showForgotModal && (
-          <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.7)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000, padding: '20px' }}>
+          <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.7)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000, padding: '20px', animation: 'fadeIn 0.3s' }}>
             <div style={{ backgroundColor: 'white', padding: '25px', borderRadius: '8px', width: '100%', maxWidth: '380px', boxShadow: '0 4px 15px rgba(0,0,0,0.2)', textAlign: 'center' }}>
               <h3 style={{ marginTop: 0, marginBottom: '15px', color: '#333', fontSize: '18px' }}>{forgotType === 'username' ? 'ইউজারনেম রিকভারি' : 'পাসওয়ার্ড রিকভারি'}</h3>
               {forgotStep === 1 ? (
@@ -256,8 +288,8 @@ function App() {
                   <p style={{ fontSize: '13px', color: '#555', marginBottom: '15px' }}>আপনার সেট করা রিকভারি কোড (Recovery Code) নিচে লিখুন:</p>
                   <input type="text" placeholder="Recovery Code..." value={forgotRecoveryCode} onChange={(e) => setForgotRecoveryCode(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleVerifyRecoveryCode()} style={{ ...inputStyle, padding: '10px', marginBottom: '20px', textAlign: 'center', letterSpacing: '2px', fontSize: '15px', fontWeight: 'bold' }} />
                   <div style={{ display: 'flex', justifyContent: 'center', gap: '10px' }}>
-                    <button onClick={() => { setShowForgotModal(false); setForgotRecoveryCode(''); }} style={{ padding: '8px 15px', cursor: 'pointer', border: 'none', borderRadius: '4px', backgroundColor: '#F44336', color: 'white', fontSize: '13px', fontWeight: 'bold' }}>Cancel</button>
-                    <button onClick={handleVerifyRecoveryCode} style={{ padding: '8px 15px', backgroundColor: '#4CAF50', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold' }}>Verify Code</button>
+                    <button className="hover-btn" onClick={() => { setShowForgotModal(false); setForgotRecoveryCode(''); }} style={{ padding: '8px 15px', cursor: 'pointer', border: 'none', borderRadius: '4px', backgroundColor: '#F44336', color: 'white', fontSize: '13px', fontWeight: 'bold' }}>Cancel</button>
+                    <button className="hover-btn" onClick={handleVerifyRecoveryCode} style={{ padding: '8px 15px', backgroundColor: '#4CAF50', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold' }}>Verify Code</button>
                   </div>
                 </>
               ) : (
@@ -266,14 +298,14 @@ function App() {
                   {forgotType === 'username' ? (
                     <>
                       <p style={{ fontSize: '14px', color: '#333', marginBottom: '20px' }}>আপনার ইউজারনেম হলো:<br /><strong style={{ fontSize: '20px', color: '#e91e63' }}>{adminAuth.username}</strong></p>
-                      <button onClick={() => { setShowForgotModal(false); setForgotRecoveryCode(''); }} style={{ padding: '8px 20px', backgroundColor: '#4CAF50', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', width: '100%', fontSize: '13px' }}>লগইন করুন</button>
+                      <button className="hover-btn" onClick={() => { setShowForgotModal(false); setForgotRecoveryCode(''); }} style={{ padding: '8px 20px', backgroundColor: '#4CAF50', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', width: '100%', fontSize: '13px' }}>লগইন করুন</button>
                     </>
                   ) : (
                     <>
                       <input type="text" placeholder="আপনার নতুন পাসওয়ার্ড লিখুন" value={newForgotPass} onChange={(e) => setNewForgotPass(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleResetPassword()} style={{ ...inputStyle, padding: '10px', marginBottom: '20px', textAlign: 'center' }} />
                       <div style={{ display: 'flex', justifyContent: 'center', gap: '10px' }}>
-                        <button onClick={() => { setShowForgotModal(false); setForgotRecoveryCode(''); }} style={{ padding: '8px 15px', cursor: 'pointer', border: 'none', borderRadius: '4px', backgroundColor: '#F44336', color: 'white', fontWeight: 'bold', fontSize: '13px' }}>Cancel</button>
-                        <button onClick={handleResetPassword} style={{ padding: '8px 15px', backgroundColor: '#4CAF50', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '13px' }}>Set Password</button>
+                        <button className="hover-btn" onClick={() => { setShowForgotModal(false); setForgotRecoveryCode(''); }} style={{ padding: '8px 15px', cursor: 'pointer', border: 'none', borderRadius: '4px', backgroundColor: '#F44336', color: 'white', fontWeight: 'bold', fontSize: '13px' }}>Cancel</button>
+                        <button className="hover-btn" onClick={handleResetPassword} style={{ padding: '8px 15px', backgroundColor: '#4CAF50', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '13px' }}>Set Password</button>
                       </div>
                     </>
                   )}
@@ -289,26 +321,34 @@ function App() {
   return (
     <div style={{ display: 'flex', height: '100vh', fontFamily: 'sans-serif', backgroundColor: '#f4f7f6', overflow: 'hidden' }}>
       
-      {/* Sidebar / Aside Menu (ফন্ট সাইজ ছোট করা হয়েছে) */}
-      <div style={{ width: '220px', backgroundColor: '#0f562a', color: 'white', display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
+      {/* CSS Animations */}
+      <style>{`
+        .hover-btn { transition: all 0.3s ease; }
+        .hover-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.2); filter: brightness(1.1); }
+        .hover-btn:active { transform: translateY(0); box-shadow: none; }
+        
+        .menu-item { transition: all 0.3s ease; }
+        .menu-item:hover { background-color: rgba(255,255,255,0.2) !important; transform: translateX(5px); }
+        
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 8px 15px rgba(0,0,0,0.1) !important; }
+
+        input:focus, textarea:focus { border-color: #4CAF50 !important; box-shadow: 0 0 5px rgba(76, 175, 80, 0.3); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        .modal-content { animation: fadeIn 0.3s ease-out; }
+      `}</style>
+
+      {/* Sidebar */}
+      <div style={{ width: '220px', backgroundColor: '#0f562a', color: 'white', display: 'flex', flexDirection: 'column', overflowY: 'auto', boxShadow: '2px 0 10px rgba(0,0,0,0.1)' }}>
         <h3 style={{ textAlign: 'center', padding: '15px', margin: 0, backgroundColor: 'rgba(0,0,0,0.15)', borderBottom: '1px solid rgba(255,255,255,0.1)', fontSize: '16px' }}>Admin Panel</h3>
         <div style={{ flex: 1, paddingTop: '10px' }}>
           {menuItems.map(item => (
             <div 
               key={item.id} 
+              className="menu-item"
               onClick={() => setActiveTab(item.id)}
-              style={{
-                padding: '12px 15px',
-                cursor: 'pointer',
-                backgroundColor: activeTab === item.id ? 'rgba(255,255,255,0.15)' : 'transparent',
-                borderLeft: activeTab === item.id ? '4px solid #f9bf3a' : '4px solid transparent',
-                transition: 'all 0.2s ease',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                fontSize: '14px',
-                fontWeight: activeTab === item.id ? 'bold' : 'normal'
-              }}
+              style={{ padding: '12px 15px', cursor: 'pointer', backgroundColor: activeTab === item.id ? 'rgba(255,255,255,0.15)' : 'transparent', borderLeft: activeTab === item.id ? '4px solid #f9bf3a' : '4px solid transparent', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: activeTab === item.id ? 'bold' : 'normal' }}
             >
               <span style={{ fontSize: '16px' }}>{item.icon}</span> {item.label}
             </div>
@@ -317,8 +357,8 @@ function App() {
         <div style={{ padding: '15px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
           <p style={{ margin: '0 0 10px 0', fontSize: '12px', color: '#ccc' }}>Logged in as: <strong>{adminAuth.username}</strong></p>
           <div style={{ display: 'flex', gap: '8px' }}>
-            <button onClick={openSettings} style={{ flex: 1, padding: '6px', backgroundColor: '#2196F3', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>⚙️ Set</button>
-            <button onClick={() => setIsLoggedIn(false)} style={{ flex: 1, padding: '6px', backgroundColor: '#F44336', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>Logout</button>
+            <button className="hover-btn" onClick={openSettings} style={{ flex: 1, padding: '6px', backgroundColor: '#2196F3', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>⚙️ Set</button>
+            <button className="hover-btn" onClick={() => setIsLoggedIn(false)} style={{ flex: 1, padding: '6px', backgroundColor: '#F44336', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>Logout</button>
           </div>
         </div>
       </div>
@@ -329,7 +369,7 @@ function App() {
         {/* Settings Modal */}
         {showSettingsModal && (
           <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000, padding: '20px' }}>
-            <div style={{ backgroundColor: 'white', padding: '25px', borderRadius: '8px', width: '100%', maxWidth: '380px', boxShadow: '0 4px 15px rgba(0,0,0,0.2)' }}>
+            <div className="modal-content" style={{ backgroundColor: 'white', padding: '25px', borderRadius: '8px', width: '100%', maxWidth: '380px', boxShadow: '0 4px 15px rgba(0,0,0,0.2)' }}>
               <h3 style={{ marginTop: 0, marginBottom: '20px', color: '#333', textAlign: 'center', fontSize: '18px' }}>Admin Settings</h3>
               <label style={{ fontWeight: 'bold', fontSize: '12px', color: '#555' }}>Username:</label>
               <input type="text" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} style={inputStyle} />
@@ -340,8 +380,8 @@ function App() {
               <label style={{ fontWeight: 'bold', fontSize: '12px', color: '#555' }}>Recovery Code:</label>
               <input type="text" value={newRecoveryCode} onChange={(e) => setNewRecoveryCode(e.target.value)} placeholder="আপনার গোপন কোড..." style={{ ...inputStyle, letterSpacing: '1px' }} />
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '10px' }}>
-                <button onClick={() => setShowSettingsModal(false)} style={{ padding: '8px 16px', cursor: 'pointer', border: 'none', borderRadius: '4px', backgroundColor: '#F44336', color: 'white', fontSize: '13px', fontWeight: 'bold' }}>Cancel</button>
-                <button onClick={handleSaveSettings} style={{ padding: '8px 16px', backgroundColor: '#4CAF50', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold' }}>Save Changes</button>
+                <button className="hover-btn" onClick={() => setShowSettingsModal(false)} style={{ padding: '8px 16px', cursor: 'pointer', border: 'none', borderRadius: '4px', backgroundColor: '#F44336', color: 'white', fontSize: '13px', fontWeight: 'bold' }}>Cancel</button>
+                <button className="hover-btn" onClick={handleSaveSettings} style={{ padding: '8px 16px', backgroundColor: '#4CAF50', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold' }}>Save Changes</button>
               </div>
             </div>
           </div>
@@ -350,27 +390,27 @@ function App() {
         {/* Edit Content Modal */}
         {editModal.isOpen && (
           <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.6)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000, padding: '20px' }}>
-            <div style={{ backgroundColor: 'white', padding: '25px', borderRadius: '8px', width: '100%', maxWidth: '600px', boxShadow: '0 4px 15px rgba(0,0,0,0.2)' }}>
+            <div className="modal-content" style={{ backgroundColor: 'white', padding: '25px', borderRadius: '8px', width: '100%', maxWidth: '600px', boxShadow: '0 4px 15px rgba(0,0,0,0.2)' }}>
               <h3 style={{ marginTop: 0, marginBottom: '15px', color: '#333', fontSize: '18px' }}>Edit Content</h3>
-              <textarea value={editModal.value} onChange={(e) => setEditModal({ ...editModal, value: e.target.value })} style={{ width: '100%', height: '180px', padding: '10px', fontSize: '14px', border: '1px solid #ccc', borderRadius: '5px', marginBottom: '15px', resize: 'vertical', boxSizing: 'border-box' }} />
+              <textarea value={editModal.value} onChange={(e) => setEditModal({ ...editModal, value: e.target.value })} style={{ width: '100%', height: '180px', padding: '10px', fontSize: '14px', border: '1px solid #ccc', borderRadius: '5px', marginBottom: '15px', resize: 'vertical', boxSizing: 'border-box', outline: 'none' }} />
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                <button onClick={() => setEditModal({ isOpen: false, collectionName: '', id: '', fieldToUpdate: '', value: '' })} style={{ padding: '8px 16px', cursor: 'pointer', border: 'none', borderRadius: '4px', backgroundColor: '#F44336', color: 'white', fontSize: '13px', fontWeight: 'bold' }}>Cancel</button>
-                <button onClick={handleSaveModal} style={{ padding: '8px 16px', backgroundColor: '#4CAF50', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold' }}>Save Changes</button>
+                <button className="hover-btn" onClick={() => setEditModal({ isOpen: false, collectionName: '', id: '', fieldToUpdate: '', value: '' })} style={{ padding: '8px 16px', cursor: 'pointer', border: 'none', borderRadius: '4px', backgroundColor: '#F44336', color: 'white', fontSize: '13px', fontWeight: 'bold' }}>Cancel</button>
+                <button className="hover-btn" onClick={handleSaveModal} style={{ padding: '8px 16px', backgroundColor: '#4CAF50', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold' }}>Save Changes</button>
               </div>
             </div>
           </div>
         )}
 
-        {/* TAB 1: DASHBOARD (Stats Only with Custom Welcome Title) */}
+        {/* TAB 1: DASHBOARD */}
         {activeTab === 'dashboard' && (
           <div>
-            <h2 style={{ color: '#333', marginTop: 0, marginBottom: '25px', fontSize: '22px' }}>Welcome to Dumurpur Chistiya Nizamiya Dorbar Shorif</h2>
+            <h2 style={{ color: '#333', marginTop: 0, marginBottom: '25px', fontSize: '22px' }}>Welcome Dumurpur Chistiya Nizamiya Dorbar Shorif</h2>
             <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap' }}>
-              <div style={{ flex: '1 1 120px', backgroundColor: '#4CAF50', color: 'white', padding: '15px', borderRadius: '8px', textAlign: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Quotes</h4><h1 style={{margin: 0, fontSize: '28px'}}>{stats.quotes}</h1></div>
-              <div style={{ flex: '1 1 120px', backgroundColor: '#e91e63', color: 'white', padding: '15px', borderRadius: '8px', textAlign: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Jiboni</h4><h1 style={{margin: 0, fontSize: '28px'}}>{stats.jibonis}</h1></div>
-              <div style={{ flex: '1 1 120px', backgroundColor: '#2196F3', color: 'white', padding: '15px', borderRadius: '8px', textAlign: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Contacts</h4><h1 style={{margin: 0, fontSize: '28px'}}>{stats.contacts}</h1></div>
-              <div style={{ flex: '1 1 120px', backgroundColor: '#ff5722', color: 'white', padding: '15px', borderRadius: '8px', textAlign: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>PDFs</h4><h1 style={{margin: 0, fontSize: '28px'}}>{stats.pdfs}</h1></div>
-              <div style={{ flex: '1 1 120px', backgroundColor: '#9c27b0', color: 'white', padding: '15px', borderRadius: '8px', textAlign: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Notices</h4><h1 style={{margin: 0, fontSize: '28px'}}>{stats.notices}</h1></div>
+              <div className="card-hover" style={{ flex: '1 1 120px', backgroundColor: '#4CAF50', color: 'white', padding: '15px', borderRadius: '8px', textAlign: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Quotes</h4><h1 style={{margin: 0, fontSize: '28px'}}>{stats.quotes}</h1></div>
+              <div className="card-hover" style={{ flex: '1 1 120px', backgroundColor: '#e91e63', color: 'white', padding: '15px', borderRadius: '8px', textAlign: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Jiboni</h4><h1 style={{margin: 0, fontSize: '28px'}}>{stats.jibonis}</h1></div>
+              <div className="card-hover" style={{ flex: '1 1 120px', backgroundColor: '#2196F3', color: 'white', padding: '15px', borderRadius: '8px', textAlign: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Contacts</h4><h1 style={{margin: 0, fontSize: '28px'}}>{stats.contacts}</h1></div>
+              <div className="card-hover" style={{ flex: '1 1 120px', backgroundColor: '#ff5722', color: 'white', padding: '15px', borderRadius: '8px', textAlign: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>PDFs</h4><h1 style={{margin: 0, fontSize: '28px'}}>{stats.pdfs}</h1></div>
+              <div className="card-hover" style={{ flex: '1 1 120px', backgroundColor: '#9c27b0', color: 'white', padding: '15px', borderRadius: '8px', textAlign: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Notices</h4><h1 style={{margin: 0, fontSize: '28px'}}>{stats.notices}</h1></div>
             </div>
           </div>
         )}
@@ -378,54 +418,65 @@ function App() {
         {/* TAB 2: ADD CONTENT */}
         {activeTab === 'add' && (
           <div>
-            <h2 style={{ color: '#333', marginTop: 0, marginBottom: '20px', fontSize: '20px', borderBottom: '2px solid #ccc', paddingBottom: '10px' }}>Add New Content</h2>
+            <h2 style={{ color: '#333', marginTop: 0, marginBottom: '20px', fontSize: '20px', borderBottom: '2px solid #ccc', paddingBottom: '10px' }}>Add New Content & Send Notification</h2>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '15px' }}>
-              <div style={{ flex: '1 1 280px', ...boxStyle }}>
+              
+              <div className="card-hover" style={{ flex: '1 1 280px', ...boxStyle, border: '2px solid #00BCD4', backgroundColor: '#E0F7FA' }}>
+                <h3 style={{marginTop: 0, color: '#0097A7', fontSize: '16px'}}>🔔 Send Push Notification</h3>
+                <p style={{fontSize: '12px', color: '#555', marginTop: 0}}>সব ইউজারের মোবাইলে মেসেজ পাঠাতে নিচে টাইটেল ও বিবরণ লিখুন।</p>
+                <input type="text" value={notifyTitle} onChange={(e) => setNotifyTitle(e.target.value)} placeholder="Notification Title..." style={inputStyle} />
+                <textarea value={notifyBody} onChange={(e) => setNotifyBody(e.target.value)} placeholder="Notification Message..." style={{ ...inputStyle, minHeight: '60px' }} />
+                <button className="hover-btn" onClick={handleSendNotification} disabled={isSendingNotify} style={{ width: '100%', padding: '8px', backgroundColor: '#0097A7', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '4px', fontWeight: 'bold', fontSize: '13px' }}>
+                  {isSendingNotify ? "Sending..." : "Send Notification"}
+                </button>
+              </div>
+
+              <div className="card-hover" style={{ flex: '1 1 280px', ...boxStyle }}>
                 <h3 style={{marginTop: 0, color: '#ff5722', fontSize: '16px'}}>Upload PDF</h3>
                 <input type="text" value={pdfTitle} onChange={(e) => setPdfTitle(e.target.value)} placeholder="File name..." style={inputStyle} />
                 <input type="file" accept="application/pdf" onChange={(e) => setPdfFile(e.target.files[0])} style={{ marginBottom: '15px', fontSize: '12px' }} />
                 <div style={{ display: 'flex', gap: '5px' }}>
                   <div style={{ position: 'relative', flex: 1, height: '35px', backgroundColor: '#ddd', borderRadius: '4px', overflow: 'hidden' }}>
                     {uploading && <div style={{ position: 'absolute', top: 0, left: 0, height: '100%', width: `${uploadProgress}%`, backgroundColor: '#4CAF50', transition: 'width 0.2s ease' }} />}
-                    <button onClick={handleUploadPDF} disabled={uploading} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: uploading ? 'transparent' : '#ff5722', color: 'white', border: 'none', cursor: 'pointer', fontWeight: 'bold', fontSize: '13px' }}>{uploading ? `Uploading... ${uploadProgress}%` : "Upload PDF"}</button>
+                    <button className={uploading ? "" : "hover-btn"} onClick={handleUploadPDF} disabled={uploading} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: uploading ? 'transparent' : '#ff5722', color: 'white', border: 'none', cursor: 'pointer', fontWeight: 'bold', fontSize: '13px' }}>{uploading ? `Uploading... ${uploadProgress}%` : "Upload PDF"}</button>
                   </div>
-                  {uploading && <button onClick={handleCancelUpload} style={{ width: '60px', height: '35px', backgroundColor: '#F44336', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}>Cancel</button>}
+                  {uploading && <button className="hover-btn" onClick={handleCancelUpload} style={{ width: '60px', height: '35px', backgroundColor: '#F44336', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '12px' }}>Cancel</button>}
                 </div>
               </div>
 
-              <div style={{ flex: '1 1 280px', ...boxStyle }}>
+              <div className="card-hover" style={{ flex: '1 1 280px', ...boxStyle }}>
                 <h3 style={{marginTop: 0, color: '#4CAF50', fontSize: '16px'}}>Add Quote</h3>
                 <input type="text" value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Author name..." style={inputStyle} />
                 <input type="text" value={quoteTitle} onChange={(e) => setQuoteTitle(e.target.value)} placeholder="Title / Upodesh..." style={inputStyle} />
                 <input type="number" value={quoteOrder} onChange={(e) => setQuoteOrder(e.target.value)} placeholder="Serial Order (e.g. 1)..." style={inputStyle} />
                 <textarea value={quote} onChange={(e) => setQuote(e.target.value)} placeholder="Write quote..." style={inputStyle} />
                 <input type="file" accept="image/*" onChange={(e) => setQuoteImage(e.target.files[0])} style={{ marginBottom: '10px', fontSize: '12px' }} />
-                <button onClick={handleSaveQuote} disabled={quoteUploading} style={{ width: '100%', padding: '8px', backgroundColor: '#4CAF50', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '4px', fontWeight: 'bold', fontSize: '13px' }}>{quoteUploading ? "Saving..." : "Save Quote"}</button>
+                <button className="hover-btn" onClick={handleSaveQuote} disabled={quoteUploading} style={{ width: '100%', padding: '8px', backgroundColor: '#4CAF50', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '4px', fontWeight: 'bold', fontSize: '13px' }}>{quoteUploading ? "Saving..." : "Save Quote"}</button>
               </div>
 
-              <div style={{ flex: '1 1 280px', ...boxStyle }}>
+              <div className="card-hover" style={{ flex: '1 1 280px', ...boxStyle }}>
                 <h3 style={{marginTop: 0, color: '#e91e63', fontSize: '16px'}}>Add Jiboni (জীবনী)</h3>
                 <input type="text" value={jiboniTitle} onChange={(e) => setJiboniTitle(e.target.value)} placeholder="Buzurg Name / Title..." style={inputStyle} />
                 <input type="number" value={jiboniOrder} onChange={(e) => setJiboniOrder(e.target.value)} placeholder="Page Order (e.g. 1, 2, 3)..." style={inputStyle} />
                 <textarea value={jiboniDesc} onChange={(e) => setJiboniDesc(e.target.value)} placeholder="Write Jiboni details..." style={{ ...inputStyle, minHeight: '60px' }} />
                 <input type="file" accept="image/*" onChange={(e) => setJiboniImage(e.target.files[0])} style={{ marginBottom: '10px', fontSize: '12px' }} />
-                <button onClick={handleSaveJiboni} disabled={jiboniUploading} style={{ width: '100%', padding: '8px', backgroundColor: '#e91e63', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '4px', fontWeight: 'bold', fontSize: '13px' }}>{jiboniUploading ? "Saving..." : "Save Jiboni"}</button>
+                <button className="hover-btn" onClick={handleSaveJiboni} disabled={jiboniUploading} style={{ width: '100%', padding: '8px', backgroundColor: '#e91e63', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '4px', fontWeight: 'bold', fontSize: '13px' }}>{jiboniUploading ? "Saving..." : "Save Jiboni"}</button>
               </div>
 
-              <div style={{ flex: '1 1 280px', ...boxStyle }}>
+              <div className="card-hover" style={{ flex: '1 1 280px', ...boxStyle }}>
                 <h3 style={{marginTop: 0, color: '#2196F3', fontSize: '16px'}}>Add Contact</h3>
                 <input type="text" value={contactName} onChange={(e) => setContactName(e.target.value)} placeholder="Name..." style={inputStyle} />
                 <input type="text" value={contactNumber} onChange={(e) => setContactNumber(e.target.value)} placeholder="Phone number..." style={inputStyle} />
                 <input type="file" accept="image/*" onChange={(e) => setContactImage(e.target.files[0])} style={{ marginBottom: '10px', fontSize: '12px' }} />
-                <button onClick={handleSaveContact} disabled={contactUploading} style={{ width: '100%', padding: '8px', backgroundColor: '#2196F3', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '4px', fontWeight: 'bold', fontSize: '13px' }}>{contactUploading ? "Saving..." : "Save Contact"}</button>
+                <button className="hover-btn" onClick={handleSaveContact} disabled={contactUploading} style={{ width: '100%', padding: '8px', backgroundColor: '#2196F3', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '4px', fontWeight: 'bold', fontSize: '13px' }}>{contactUploading ? "Saving..." : "Save Contact"}</button>
               </div>
 
-              <div style={{ flex: '1 1 280px', ...boxStyle }}>
+              <div className="card-hover" style={{ flex: '1 1 280px', ...boxStyle }}>
                 <h3 style={{marginTop: 0, color: '#9c27b0', fontSize: '16px'}}>Add Notice (বিজ্ঞপ্তি)</h3>
                 <input type="text" value={noticeTitle} onChange={(e) => setNoticeTitle(e.target.value)} placeholder="Notice Title..." style={inputStyle} />
                 <textarea value={noticeDesc} onChange={(e) => setNoticeDesc(e.target.value)} placeholder="Notice details..." style={inputStyle} />
                 <input type="file" accept="image/*" onChange={(e) => setNoticeImage(e.target.files[0])} style={{ marginBottom: '10px', fontSize: '12px' }} />
-                <button onClick={handleSaveNotice} disabled={noticeUploading} style={{ width: '100%', padding: '8px', backgroundColor: '#9c27b0', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '4px', fontWeight: 'bold', fontSize: '13px' }}>{noticeUploading ? "Posting..." : "Publish Notice"}</button>
+                <button className="hover-btn" onClick={handleSaveNotice} disabled={noticeUploading} style={{ width: '100%', padding: '8px', backgroundColor: '#9c27b0', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '4px', fontWeight: 'bold', fontSize: '13px' }}>{noticeUploading ? "Posting..." : "Publish Notice"}</button>
               </div>
             </div>
           </div>
@@ -437,11 +488,11 @@ function App() {
             <h2 style={{ color: '#ff5722', marginTop: 0, borderBottom: '2px solid #ff5722', paddingBottom: '10px', fontSize: '20px' }}>Manage PDFs</h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '15px' }}>
               {pdfsList.map((item) => (
-                <div key={item.id} style={boxStyle}>
+                <div key={item.id} className="card-hover" style={boxStyle}>
                   <div style={{ marginBottom: '8px', fontSize: '14px' }}><strong>📚 {item.title}</strong></div>
                   <div style={{ marginTop: '15px', display: 'flex', gap: '8px' }}>
-                    <button onClick={() => handleEdit("pdfs", item.id, "title", item.title)} style={{ ...btnStyle, backgroundColor: '#03A9F4', flex: 1, margin: 0, padding: '6px' }}>Edit Title</button>
-                    <button onClick={() => handleDelete("pdfs", item.id)} style={{ ...btnStyle, backgroundColor: '#F44336', flex: 1, margin: 0, padding: '6px' }}>Delete</button>
+                    <button className="hover-btn" onClick={() => handleEdit("pdfs", item.id, "title", item.title)} style={{ ...btnStyle, backgroundColor: '#03A9F4', flex: 1, margin: 0, padding: '6px' }}>Edit Title</button>
+                    <button className="hover-btn" onClick={() => handleDelete("pdfs", item.id)} style={{ ...btnStyle, backgroundColor: '#F44336', flex: 1, margin: 0, padding: '6px' }}>Delete</button>
                   </div>
                 </div>
               ))}
@@ -456,7 +507,7 @@ function App() {
             <h2 style={{ color: '#e91e63', marginTop: 0, borderBottom: '2px solid #e91e63', paddingBottom: '10px', fontSize: '20px' }}>Manage Jiboni</h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '15px' }}>
               {jiboniList.map((item) => (
-                <div key={item.id} style={boxStyle}>
+                <div key={item.id} className="card-hover" style={boxStyle}>
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', marginBottom: '12px' }}>
                     {item.imageUrl && <img src={item.imageUrl} alt="" style={{ width: '50px', height: '50px', borderRadius: '5px', objectFit: 'cover' }} />}
                     <div>
@@ -469,10 +520,10 @@ function App() {
                     <input type="file" accept="image/*" onChange={(e) => handleUpdateImage("jiboni", item.id, e.target.files[0])} style={{ display: 'block', marginTop: '4px', fontSize: '11px' }} />
                   </div>
                   <div style={{ marginTop: '12px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                    <button onClick={() => handleEdit("jiboni", item.id, "order", item.order || 0)} style={{ ...btnStyle, backgroundColor: '#673AB7', flex: '1 1 45%', margin: 0, padding: '6px' }}>Edit Page No</button>
-                    <button onClick={() => handleEdit("jiboni", item.id, "title", item.title)} style={{ ...btnStyle, backgroundColor: '#03A9F4', flex: '1 1 45%', margin: 0, padding: '6px' }}>Edit Name</button>
-                    <button onClick={() => handleEdit("jiboni", item.id, "description", item.description)} style={{ ...btnStyle, backgroundColor: '#FFC107', color: 'black', flex: '1 1 45%', margin: 0, padding: '6px' }}>Edit Detail</button>
-                    <button onClick={() => handleDelete("jiboni", item.id)} style={{ ...btnStyle, backgroundColor: '#F44336', flex: '1 1 45%', margin: 0, padding: '6px' }}>Delete</button>
+                    <button className="hover-btn" onClick={() => handleEdit("jiboni", item.id, "order", item.order || 0)} style={{ ...btnStyle, backgroundColor: '#673AB7', flex: '1 1 45%', margin: 0, padding: '6px' }}>Edit Page No</button>
+                    <button className="hover-btn" onClick={() => handleEdit("jiboni", item.id, "title", item.title)} style={{ ...btnStyle, backgroundColor: '#03A9F4', flex: '1 1 45%', margin: 0, padding: '6px' }}>Edit Name</button>
+                    <button className="hover-btn" onClick={() => handleEdit("jiboni", item.id, "description", item.description)} style={{ ...btnStyle, backgroundColor: '#FFC107', color: 'black', flex: '1 1 45%', margin: 0, padding: '6px' }}>Edit Detail</button>
+                    <button className="hover-btn" onClick={() => handleDelete("jiboni", item.id)} style={{ ...btnStyle, backgroundColor: '#F44336', flex: '1 1 45%', margin: 0, padding: '6px' }}>Delete</button>
                   </div>
                 </div>
               ))}
@@ -487,7 +538,7 @@ function App() {
             <h2 style={{ color: '#4CAF50', marginTop: 0, borderBottom: '2px solid #4CAF50', paddingBottom: '10px', fontSize: '20px' }}>Manage Quotes</h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '15px' }}>
               {quotesList.map((item) => (
-                <div key={item.id} style={boxStyle}>
+                <div key={item.id} className="card-hover" style={boxStyle}>
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', marginBottom: '12px' }}>
                     {item.imageUrl && <img src={item.imageUrl} alt="" style={{ width: '50px', height: '50px', borderRadius: '50%', objectFit: 'cover' }} />}
                     <div>
@@ -501,10 +552,10 @@ function App() {
                     <input type="file" accept="image/*" onChange={(e) => handleUpdateImage("quotes", item.id, e.target.files[0])} style={{ display: 'block', marginTop: '4px', fontSize: '11px' }} />
                   </div>
                   <div style={{ marginTop: '12px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                    <button onClick={() => handleEdit("quotes", item.id, "order", item.order || 0)} style={{ ...btnStyle, backgroundColor: '#673AB7', flex: '1 1 45%', margin: 0, padding: '6px' }}>Edit Serial</button>
-                    <button onClick={() => handleEdit("quotes", item.id, "title", item.title)} style={{ ...btnStyle, backgroundColor: '#03A9F4', flex: '1 1 45%', margin: 0, padding: '6px' }}>Edit Title</button>
-                    <button onClick={() => handleEdit("quotes", item.id, "bani", item.bani)} style={{ ...btnStyle, backgroundColor: '#FFC107', color: 'black', flex: '1 1 45%', margin: 0, padding: '6px' }}>Edit Quote</button>
-                    <button onClick={() => handleDelete("quotes", item.id)} style={{ ...btnStyle, backgroundColor: '#F44336', flex: '1 1 45%', margin: 0, padding: '6px' }}>Delete</button>
+                    <button className="hover-btn" onClick={() => handleEdit("quotes", item.id, "order", item.order || 0)} style={{ ...btnStyle, backgroundColor: '#673AB7', flex: '1 1 45%', margin: 0, padding: '6px' }}>Edit Serial</button>
+                    <button className="hover-btn" onClick={() => handleEdit("quotes", item.id, "title", item.title)} style={{ ...btnStyle, backgroundColor: '#03A9F4', flex: '1 1 45%', margin: 0, padding: '6px' }}>Edit Title</button>
+                    <button className="hover-btn" onClick={() => handleEdit("quotes", item.id, "bani", item.bani)} style={{ ...btnStyle, backgroundColor: '#FFC107', color: 'black', flex: '1 1 45%', margin: 0, padding: '6px' }}>Edit Quote</button>
+                    <button className="hover-btn" onClick={() => handleDelete("quotes", item.id)} style={{ ...btnStyle, backgroundColor: '#F44336', flex: '1 1 45%', margin: 0, padding: '6px' }}>Delete</button>
                   </div>
                 </div>
               ))}
@@ -519,7 +570,7 @@ function App() {
             <h2 style={{ color: '#2196F3', marginTop: 0, borderBottom: '2px solid #2196F3', paddingBottom: '10px', fontSize: '20px' }}>Manage Contacts</h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '15px' }}>
               {contactsList.map((item) => (
-                <div key={item.id} style={boxStyle}>
+                <div key={item.id} className="card-hover" style={boxStyle}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
                     {item.imageUrl && <img src={item.imageUrl} alt="" style={{ width: '45px', height: '45px', borderRadius: '50%', objectFit: 'cover' }} />}
                     <div>
@@ -532,9 +583,9 @@ function App() {
                     <input type="file" accept="image/*" onChange={(e) => handleUpdateImage("contacts", item.id, e.target.files[0])} style={{ display: 'block', marginTop: '4px', fontSize: '11px' }} />
                   </div>
                   <div style={{ marginTop: '12px', display: 'flex', gap: '6px' }}>
-                    <button onClick={() => handleEdit("contacts", item.id, "name", item.name)} style={{ ...btnStyle, backgroundColor: '#FFC107', color: 'black', flex: 1, margin: 0, padding: '6px' }}>Edit Name</button>
-                    <button onClick={() => handleEdit("contacts", item.id, "phone", item.phone)} style={{ ...btnStyle, backgroundColor: '#4CAF50', flex: 1, margin: 0, padding: '6px' }}>Edit Number</button>
-                    <button onClick={() => handleDelete("contacts", item.id)} style={{ ...btnStyle, backgroundColor: '#F44336', flex: 1, margin: 0, padding: '6px' }}>Delete</button>
+                    <button className="hover-btn" onClick={() => handleEdit("contacts", item.id, "name", item.name)} style={{ ...btnStyle, backgroundColor: '#FFC107', color: 'black', flex: 1, margin: 0, padding: '6px' }}>Edit Name</button>
+                    <button className="hover-btn" onClick={() => handleEdit("contacts", item.id, "phone", item.phone)} style={{ ...btnStyle, backgroundColor: '#4CAF50', flex: 1, margin: 0, padding: '6px' }}>Edit Number</button>
+                    <button className="hover-btn" onClick={() => handleDelete("contacts", item.id)} style={{ ...btnStyle, backgroundColor: '#F44336', flex: 1, margin: 0, padding: '6px' }}>Delete</button>
                   </div>
                 </div>
               ))}
@@ -549,7 +600,7 @@ function App() {
             <h2 style={{ color: '#9c27b0', marginTop: 0, borderBottom: '2px solid #9c27b0', paddingBottom: '10px', fontSize: '20px' }}>Manage Notices</h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '15px' }}>
               {noticesList.map((item) => (
-                <div key={item.id} style={boxStyle}>
+                <div key={item.id} className="card-hover" style={boxStyle}>
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', marginBottom: '12px' }}>
                     {item.imageUrl && <img src={item.imageUrl} alt="" style={{ width: '50px', height: '50px', borderRadius: '6px', objectFit: 'cover' }} />}
                     <div>
@@ -562,9 +613,9 @@ function App() {
                     <input type="file" accept="image/*" onChange={(e) => handleUpdateImage("notices", item.id, e.target.files[0])} style={{ display: 'block', marginTop: '4px', fontSize: '11px' }} />
                   </div>
                   <div style={{ marginTop: '12px', display: 'flex', gap: '6px' }}>
-                    <button onClick={() => handleEdit("notices", item.id, "title", item.title)} style={{ ...btnStyle, backgroundColor: '#03A9F4', flex: 1, margin: 0, padding: '6px' }}>Edit Title</button>
-                    <button onClick={() => handleEdit("notices", item.id, "description", item.description)} style={{ ...btnStyle, backgroundColor: '#FFC107', color: 'black', flex: 1, margin: 0, padding: '6px' }}>Edit Notice</button>
-                    <button onClick={() => handleDelete("notices", item.id)} style={{ ...btnStyle, backgroundColor: '#F44336', flex: 1, margin: 0, padding: '6px' }}>Delete</button>
+                    <button className="hover-btn" onClick={() => handleEdit("notices", item.id, "title", item.title)} style={{ ...btnStyle, backgroundColor: '#03A9F4', flex: 1, margin: 0, padding: '6px' }}>Edit Title</button>
+                    <button className="hover-btn" onClick={() => handleEdit("notices", item.id, "description", item.description)} style={{ ...btnStyle, backgroundColor: '#FFC107', color: 'black', flex: 1, margin: 0, padding: '6px' }}>Edit Notice</button>
+                    <button className="hover-btn" onClick={() => handleDelete("notices", item.id)} style={{ ...btnStyle, backgroundColor: '#F44336', flex: 1, margin: 0, padding: '6px' }}>Delete</button>
                   </div>
                 </div>
               ))}
