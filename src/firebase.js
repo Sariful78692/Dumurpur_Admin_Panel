@@ -1,7 +1,7 @@
 import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-import { getFirestore } from "firebase/firestore";
-import { getStorage } from "firebase/storage"; // এটি নতুন যুক্ত করা হলো
+// অফলাইনের জন্য ফায়ারস্টোর থেকে নিচের ফাংশনগুলো ইমপোর্ট করতে হবে
+import { initializeFirestore, persistentLocalCache, persistentSingleTabManager } from "firebase/firestore";
+import { getStorage } from "firebase/storage"; // আপনার নতুন স্টোরেজ
 
 const firebaseConfig = {
   apiKey: "AIzaSyASu15Dzkk7Pk7KG9eJBIufxjXS7TFOevA",
@@ -14,7 +14,13 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
 
-export const db = getFirestore(app);
-export const storage = getStorage(app); // এটিও নতুন যুক্ত করা হলো
+// ১. অফলাইন ডেটা সেভ রাখার জন্য ফায়ারস্টোর সেটআপ
+export const db = initializeFirestore(app, {
+  localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() })
+});
+
+// ২. আপনার স্টোরেজ সেটআপ
+export const storage = getStorage(app);
+
+// (নোট: মোবাইল অ্যাপে web-এর getAnalytics অনেক সময় ক্র্যাশ করে, তাই আমি সেটি সরিয়ে দিয়েছি যাতে অ্যাপ স্মুথলি চলে)।
