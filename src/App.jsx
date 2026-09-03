@@ -140,12 +140,19 @@ function App() {
     if (pushTokens.length === 0) { alert("এখনো কোনো ইউজার অ্যাপটি ইন্সটল করেনি!"); return; }
     setIsSendingNotify(true);
     try {
-      const messages = pushTokens.map(token => ({ to: token, sound: 'default', title: notifyTitle, body: notifyBody }));
-      await fetch('https://exp.host/--/api/v2/push/send', {
+      // Expo accepts at most 100 messages per request.
+      const messages = pushTokens.map(token => ({ to: token, sound: 'default', title: notifyTitle.trim(), body: notifyBody.trim() }));
+      const chunks = [];
+      for (let i = 0; i < messages.length; i += 100) chunks.push(messages.slice(i, i + 100));
+      const responses = await Promise.all(chunks.map(chunk => fetch('https://exp.host/--/api/v2/push/send', {
         method: 'POST',
         headers: { Accept: 'application/json', 'Accept-encoding': 'gzip, deflate', 'Content-Type': 'application/json' },
-        body: JSON.stringify(messages),
-      });
+        body: JSON.stringify(chunk),
+      })));
+      if (responses.some(response => !response.ok)) throw new Error('Expo request failed');
+      const result = (await Promise.all(responses.map(response => response.json())))
+        .flatMap(data => data.data || []);
+      if (result.some(ticket => ticket.status === 'error')) throw new Error('Expo rejected a notification');
       alert("সবার কাছে নোটিফিকেশন পাঠানো হয়েছে!"); setNotifyTitle(''); setNotifyBody('');
     } catch (error) { alert("নোটিফিকেশন পাঠাতে সমস্যা হয়েছে।"); }
     setIsSendingNotify(false);
