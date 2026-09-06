@@ -45,7 +45,18 @@ function Login({ adminAuth, authDocId, onLoginSuccess }) {
         
         /* Floating Label & Golden Animation CSS */
         .input-group { position: relative; margin-bottom: 25px; text-align: left; }
-        .anim-input { width: 100%; padding: 14px 12px; font-size: 15px; border: 1.5px solid #ccc; border-radius: 6px; outline: none; background: transparent; transition: all 0.3s ease; box-sizing: border-box; }
+        .anim-input { 
+          width: 100%; 
+          padding: 14px 12px; 
+          font-size: 15px; 
+          border: 1.5px solid #ccc; 
+          border-radius: 6px; 
+          outline: none; 
+          background: transparent; 
+          transition: all 0.3s ease; 
+          box-sizing: border-box; 
+          color: #333; /* <-- এই লাইনটি যোগ করা হয়েছে লেখা কালো করার জন্য */
+        }
         
         /* বক্সে ক্লিক করলে সোনালী বর্ডার এবং শ্যাডো */
         .anim-input:focus { 
@@ -59,7 +70,7 @@ function Login({ adminAuth, authDocId, onLoginSuccess }) {
         .anim-input:focus ~ .anim-label, .anim-input:not(:placeholder-shown) ~ .anim-label { 
           top: -9px; 
           font-size: 12px; 
-          color: #d4af37; /* গাঢ় সোনালী রঙ যাতে টেক্সট ভালো বোঝা যায় */
+          color: #d4af37; 
           font-weight: bold; 
         }
         
@@ -115,7 +126,7 @@ function Login({ adminAuth, authDocId, onLoginSuccess }) {
             {forgotStep === 1 ? (
               <>
                 <p style={{ fontSize: '13px', color: '#555', marginBottom: '15px' }}>আপনার সেট করা রিকভারি কোড (Recovery Code) নিচে লিখুন:</p>
-                <input type="text" placeholder="Recovery Code..." value={forgotRecoveryCode} onChange={(e) => setForgotRecoveryCode(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleVerifyRecoveryCode()} style={{ width: '100%', padding: '10px', marginBottom: '20px', border: '1px solid #ccc', borderRadius: '6px', boxSizing: 'border-box', textAlign: 'center', letterSpacing: '2px', fontSize: '15px', fontWeight: 'bold', outline: 'none' }} />
+                <input type="text" placeholder="Recovery Code..." value={forgotRecoveryCode} onChange={(e) => setForgotRecoveryCode(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleVerifyRecoveryCode()} style={{ width: '100%', padding: '10px', marginBottom: '20px', border: '1px solid #ccc', borderRadius: '6px', boxSizing: 'border-box', textAlign: 'center', letterSpacing: '2px', fontSize: '15px', fontWeight: 'bold', outline: 'none', color: '#333' }} />
                 <div style={{ display: 'flex', justifyContent: 'center', gap: '10px' }}>
                   <button className="hover-btn" onClick={() => { setShowForgotModal(false); setForgotRecoveryCode(''); }} style={{ padding: '8px 15px', cursor: 'pointer', border: 'none', borderRadius: '4px', backgroundColor: '#F44336', color: 'white', fontSize: '13px', fontWeight: 'bold' }}>Cancel</button>
                   <button className="hover-btn" onClick={handleVerifyRecoveryCode} style={{ padding: '8px 15px', backgroundColor: '#4CAF50', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold' }}>Verify Code</button>
@@ -131,7 +142,7 @@ function Login({ adminAuth, authDocId, onLoginSuccess }) {
                   </>
                 ) : (
                   <>
-                    <input type="text" placeholder="আপনার নতুন পাসওয়ার্ড লিখুন" value={newForgotPass} onChange={(e) => setNewForgotPass(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleResetPassword()} style={{ width: '100%', padding: '10px', marginBottom: '20px', border: '1px solid #ccc', borderRadius: '6px', boxSizing: 'border-box', textAlign: 'center', outline: 'none' }} />
+                    <input type="text" placeholder="আপনার নতুন পাসওয়ার্ড লিখুন" value={newForgotPass} onChange={(e) => setNewForgotPass(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleResetPassword()} style={{ width: '100%', padding: '10px', marginBottom: '20px', border: '1px solid #ccc', borderRadius: '6px', boxSizing: 'border-box', textAlign: 'center', outline: 'none', color: '#333' }} />
                     <div style={{ display: 'flex', justifyContent: 'center', gap: '10px' }}>
                       <button className="hover-btn" onClick={() => { setShowForgotModal(false); setForgotRecoveryCode(''); }} style={{ padding: '8px 15px', cursor: 'pointer', border: 'none', borderRadius: '4px', backgroundColor: '#F44336', color: 'white', fontWeight: 'bold', fontSize: '13px' }}>Cancel</button>
                       <button className="hover-btn" onClick={handleResetPassword} style={{ padding: '8px 15px', backgroundColor: '#4CAF50', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold', fontSize: '13px' }}>Set Password</button>
