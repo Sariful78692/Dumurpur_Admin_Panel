@@ -23,13 +23,15 @@ function App() {
   const [newRecoveryCode, setNewRecoveryCode] = useState('');
 
   // Data States
-  const [stats, setStats] = useState({ quotes: 0, contacts: 0, pdfs: 0, notices: 0, jibonis: 0, gazals: 0 });
+  const [stats, setStats] = useState({ quotes: 0, contacts: 0, pdfs: 0, notices: 0, jibonis: 0, gazals: 0, namaz_shiksha: 0, about: 0 });
   const [quotesList, setQuotesList] = useState([]);
   const [contactsList, setContactsList] = useState([]);
   const [pdfsList, setPdfsList] = useState([]);
   const [noticesList, setNoticesList] = useState([]);
   const [jiboniList, setJiboniList] = useState([]);
   const [gazalsList, setGazalsList] = useState([]);
+  const [namaz_shikshaList, setnamaz_shikshaList] = useState([]);
+  const [aboutList, setAboutList] = useState([]);
   const [pushTokens, setPushTokens] = useState([]);
 
   // Form States
@@ -40,6 +42,10 @@ function App() {
   
   const [jiboniAuthor, setJiboniAuthor] = useState(''); const [jiboniTitle, setJiboniTitle] = useState(''); const [jiboniDesc, setJiboniDesc] = useState(''); const [jiboniOrder, setJiboniOrder] = useState(''); const [jiboniImage, setJiboniImage] = useState(null); const [jiboniUploading, setJiboniUploading] = useState(false);
   const [gazalAuthor, setGazalAuthor] = useState(''); const [gazalTitle, setGazalTitle] = useState(''); const [gazalDesc, setGazalDesc] = useState(''); const [gazalOrder, setGazalOrder] = useState(''); const [gazalImage, setGazalImage] = useState(null); const [gazalUploading, setGazalUploading] = useState(false);
+
+  // Namaz Shiksha & About Form States
+  const [namazTitle, setNamazTitle] = useState(''); const [namazDesc, setNamazDesc] = useState(''); const [namazOrder, setNamazOrder] = useState(''); const [namazImage, setNamazImage] = useState(null); const [namazUploading, setNamazUploading] = useState(false);
+  const [aboutTitle, setAboutTitle] = useState(''); const [aboutDesc, setAboutDesc] = useState(''); const [aboutOrder, setAboutOrder] = useState(''); const [aboutImage, setAboutImage] = useState(null); const [aboutUploading, setAboutUploading] = useState(false);
   
   const [editModal, setEditModal] = useState({ isOpen: false, collectionName: '', id: '', fieldToUpdate: '', value: '' });
 
@@ -95,10 +101,20 @@ function App() {
       fetched.sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
       setGazalsList(fetched); setStats(prev => ({ ...prev, gazals: snapshot.size }));
     });
+    const unsubNamaz = onSnapshot(collection(db, "namaz_shiksha"), (snapshot) => {
+      const fetched = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      fetched.sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+      setnamaz_shikshaList(fetched); setStats(prev => ({ ...prev, namaz_shiksha: snapshot.size }));
+    });
+    const unsubAbout = onSnapshot(collection(db, "about"), (snapshot) => {
+      const fetched = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      fetched.sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+      setAboutList(fetched); setStats(prev => ({ ...prev, about: snapshot.size }));
+    });
     const unsubTokens = onSnapshot(collection(db, "push_tokens"), (snapshot) => {
       setPushTokens(snapshot.docs.map(doc => doc.data().token));
     });
-    return () => { unsubAuth(); unsubQuotes(); unsubContacts(); unsubPdfs(); unsubNotices(); unsubJiboni(); unsubGazals(); unsubTokens(); };
+    return () => { unsubAuth(); unsubQuotes(); unsubContacts(); unsubPdfs(); unsubNotices(); unsubJiboni(); unsubGazals(); unsubNamaz(); unsubAbout(); unsubTokens(); };
   }, []);
 
   const openSettings = () => {
@@ -179,6 +195,28 @@ function App() {
         alert("গজল সফলভাবে সেভ হয়েছে!"); setGazalAuthor(''); setGazalTitle(''); setGazalDesc(''); setGazalOrder(''); setGazalImage(null); setGazalUploading(false);
       } catch (error) { alert("সমস্যা হয়েছে।"); setGazalUploading(false); }
     } else alert("নাম এবং লিরিক্স লিখুন!");
+  };
+
+  const handleSavenamaz_shiksha = async () => {
+    if (namazTitle !== "" && namazDesc !== "") {
+      setNamazUploading(true);
+      try {
+        let imageUrl = ""; if (namazImage) imageUrl = await uploadToCloudinaryWithProgress(namazImage, () => {});
+        await addDoc(collection(db, "namaz_shiksha"), { title: namazTitle, description: namazDesc, order: Number(namazOrder) || 0, imageUrl: imageUrl, dateAdded: new Date() });
+        alert("নামাজ শিক্ষার অধ্যায় সেভ হয়েছে!"); setNamazTitle(''); setNamazDesc(''); setNamazOrder(''); setNamazImage(null); setNamazUploading(false);
+      } catch (error) { alert("সমস্যা হয়েছে।"); setNamazUploading(false); }
+    } else alert("শিরোনাম এবং বিবরণ লিখুন!");
+  };
+
+  const handleSaveAbout = async () => {
+    if (aboutTitle !== "" && aboutDesc !== "") {
+      setAboutUploading(true);
+      try {
+        let imageUrl = ""; if (aboutImage) imageUrl = await uploadToCloudinaryWithProgress(aboutImage, () => {});
+        await addDoc(collection(db, "about"), { title: aboutTitle, description: aboutDesc, order: Number(aboutOrder) || 0, imageUrl: imageUrl, dateAdded: new Date() });
+        alert("About তথ্য সেভ হয়েছে!"); setAboutTitle(''); setAboutDesc(''); setAboutOrder(''); setAboutImage(null); setAboutUploading(false);
+      } catch (error) { alert("সমস্যা হয়েছে।"); setAboutUploading(false); }
+    } else alert("শিরোনাম এবং বিবরণ লিখুন!");
   };
 
   const handleSaveContact = async () => {
@@ -264,6 +302,8 @@ function App() {
     { id: 'gazals', label: 'Manage Gazals', icon: '🎶', hasSubmenu: true, submenuData: gazalAuthors },
     { id: 'jiboni', label: 'Manage Jiboni', icon: '📖', hasSubmenu: true, submenuData: jiboniAuthors },
     { id: 'quotes', label: 'Manage Quotes', icon: '💬', hasSubmenu: true, submenuData: quoteAuthors },
+    { id: 'namaz', label: 'Manage Namaz Shiksha', icon: '🕌', hasSubmenu: false },
+    { id: 'about', label: 'Manage About', icon: 'ℹ️', hasSubmenu: false },
     { id: 'pdfs', label: 'Manage PDFs', icon: '📚', hasSubmenu: true, submenuData: pdfTitles },
     { id: 'contacts', label: 'Manage Contacts', icon: '📞', hasSubmenu: false },
     { id: 'notices', label: 'Manage Notices', icon: '📌', hasSubmenu: false },
@@ -286,7 +326,6 @@ function App() {
     if (isMobile) setIsSidebarOpen(false);
   };
 
-  // *** লগইন না করা থাকলে সরাসরি Login কম্পোনেন্ট রেন্ডার করা হবে ***
   if (!isLoggedIn) {
     return <Login adminAuth={adminAuth} authDocId={authDocId} onLoginSuccess={() => setIsLoggedIn(true)} />;
   }
@@ -395,10 +434,10 @@ function App() {
           <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.65)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000, padding: '20px' }}>
             <div className="modal-content" style={{ backgroundColor: 'white', padding: '25px', borderRadius: '10px', width: '100%', maxWidth: '850px', maxHeight: '90vh', display: 'flex', flexDirection: 'column', boxShadow: '0 6px 25px rgba(0,0,0,0.25)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                <h3 style={{ margin: 0, color: '#333', fontSize: '18px' }}>Edit Content (বিবরণ/বাণী সম্পাদনা)</h3>
+                <h3 style={{ margin: 0, color: '#333', fontSize: '18px' }}>Edit Content (বিবরণ সম্পাদনা)</h3>
                 <span className="word-count-badge">Words: {countWords(editModal.value)}</span>
               </div>
-              <textarea value={editModal.value} onChange={(e) => setEditModal({ ...editModal, value: e.target.value })} style={{ ...largeTextareaStyle, minHeight: '380px', flex: 1 }} placeholder="এখানে বড় বিবরণ বা লিরিক্স লিখুন (১০০০-১৫০০+ শব্দ)..." />
+              <textarea value={editModal.value} onChange={(e) => setEditModal({ ...editModal, value: e.target.value })} style={{ ...largeTextareaStyle, minHeight: '380px', flex: 1 }} placeholder="এখানে বড় বিবরণ বা লিরিক্স লিখুন..." />
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
                 <button className="hover-btn" onClick={() => setEditModal({ isOpen: false, collectionName: '', id: '', fieldToUpdate: '', value: '' })} style={{ padding: '8px 18px', cursor: 'pointer', border: 'none', borderRadius: '4px', backgroundColor: '#F44336', color: 'white', fontSize: '13px', fontWeight: 'bold' }}>Cancel</button>
                 <button className="hover-btn" onClick={handleSaveModal} style={{ padding: '8px 18px', backgroundColor: '#4CAF50', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold' }}>Save Changes</button>
@@ -415,6 +454,8 @@ function App() {
               <div className="card-hover stats-box" style={{ flex: '1 1 120px', backgroundColor: '#673ab7', color: 'white', padding: '20px 15px', borderRadius: '10px', textAlign: 'center' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Gazals</h4><h1 style={{margin: 0, fontSize: '32px'}}>{stats.gazals}</h1></div>
               <div className="card-hover stats-box" style={{ flex: '1 1 120px', backgroundColor: '#e91e63', color: 'white', padding: '20px 15px', borderRadius: '10px', textAlign: 'center' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Jiboni</h4><h1 style={{margin: 0, fontSize: '32px'}}>{stats.jibonis}</h1></div>
               <div className="card-hover stats-box" style={{ flex: '1 1 120px', backgroundColor: '#4CAF50', color: 'white', padding: '20px 15px', borderRadius: '10px', textAlign: 'center' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Quotes</h4><h1 style={{margin: 0, fontSize: '32px'}}>{stats.quotes}</h1></div>
+              <div className="card-hover stats-box" style={{ flex: '1 1 120px', backgroundColor: '#009688', color: 'white', padding: '20px 15px', borderRadius: '10px', textAlign: 'center' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Namaz Shiksha</h4><h1 style={{margin: 0, fontSize: '32px'}}>{stats.namaz_shiksha}</h1></div>
+              <div className="card-hover stats-box" style={{ flex: '1 1 120px', backgroundColor: '#3f51b5', color: 'white', padding: '20px 15px', borderRadius: '10px', textAlign: 'center' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>About</h4><h1 style={{margin: 0, fontSize: '32px'}}>{stats.about}</h1></div>
               <div className="card-hover stats-box" style={{ flex: '1 1 120px', backgroundColor: '#ff5722', color: 'white', padding: '20px 15px', borderRadius: '10px', textAlign: 'center' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>PDFs</h4><h1 style={{margin: 0, fontSize: '32px'}}>{stats.pdfs}</h1></div>
               <div className="card-hover stats-box" style={{ flex: '1 1 120px', backgroundColor: '#2196F3', color: 'white', padding: '20px 15px', borderRadius: '10px', textAlign: 'center' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Contacts</h4><h1 style={{margin: 0, fontSize: '32px'}}>{stats.contacts}</h1></div>
               <div className="card-hover stats-box" style={{ flex: '1 1 120px', backgroundColor: '#9c27b0', color: 'white', padding: '20px 15px', borderRadius: '10px', textAlign: 'center' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Notices</h4><h1 style={{margin: 0, fontSize: '32px'}}>{stats.notices}</h1></div>
@@ -431,7 +472,7 @@ function App() {
               <div className="card-hover" style={{ ...boxStyle, borderTop: '4px solid #673ab7' }}>
                 <h3 style={{marginTop: 0, color: '#673ab7', fontSize: '18px'}}>Add Gazal (গজল)</h3>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
-                  <input type="text" value={gazalAuthor} onChange={(e) => setGazalAuthor(e.target.value)} placeholder="Author / Singer / Buzurg Name..." style={inputStyle} />
+                  <input type="text" value={gazalAuthor} onChange={(e) => setGazalAuthor(e.target.value)} placeholder="Author / Singer Name..." style={inputStyle} />
                   <input type="text" value={gazalTitle} onChange={(e) => setGazalTitle(e.target.value)} placeholder="Gazal Title..." style={inputStyle} />
                   <input type="number" value={gazalOrder} onChange={(e) => setGazalOrder(e.target.value)} placeholder="Serial Order (e.g. 1)..." style={inputStyle} />
                 </div>
@@ -474,6 +515,38 @@ function App() {
                 <textarea value={quote} onChange={(e) => setQuote(e.target.value)} placeholder="বাণী বা উপদেশ বিস্তারিত লিখুন..." style={{ ...largeTextareaStyle, minHeight: '220px' }} />
                 <input type="file" accept="image/*" onChange={(e) => setQuoteImage(e.target.files[0])} style={{ marginBottom: '12px', fontSize: '13px' }} />
                 <button className="hover-btn" onClick={handleSaveQuote} disabled={quoteUploading} style={{ width: '100%', padding: '12px', backgroundColor: '#4CAF50', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '5px', fontWeight: 'bold', fontSize: '14px' }}>{quoteUploading ? "Saving..." : "Save Quote"}</button>
+              </div>
+
+              {/* NAMAZ SHIKSHA ADD BOX */}
+              <div className="card-hover" style={{ ...boxStyle, borderTop: '4px solid #009688' }}>
+                <h3 style={{marginTop: 0, color: '#009688', fontSize: '18px'}}>Add Namaz Shiksha (নামাজ শিক্ষা)</h3>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+                  <input type="text" value={namazTitle} onChange={(e) => setNamazTitle(e.target.value)} placeholder="Chapter Title (e.g. অজু ও পবিত্রতা)..." style={inputStyle} />
+                  <input type="number" value={namazOrder} onChange={(e) => setNamazOrder(e.target.value)} placeholder="Serial Order (e.g. 1)..." style={inputStyle} />
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#555' }}>Namaz Shiksha Details:</label>
+                  <span className="word-count-badge">Words: {countWords(namazDesc)}</span>
+                </div>
+                <textarea value={namazDesc} onChange={(e) => setNamazDesc(e.target.value)} placeholder="নামাজ শিক্ষার নিয়মাবলী বিস্তারিত এখানে লিখুন..." style={largeTextareaStyle} />
+                <input type="file" accept="image/*" onChange={(e) => setNamazImage(e.target.files[0])} style={{ marginBottom: '12px', fontSize: '13px' }} />
+                <button className="hover-btn" onClick={handleSavenamaz_shiksha} disabled={namazUploading} style={{ width: '100%', padding: '12px', backgroundColor: '#009688', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '5px', fontWeight: 'bold', fontSize: '14px' }}>{namazUploading ? "Saving..." : "Save Namaz Shiksha"}</button>
+              </div>
+
+              {/* ABOUT ADD BOX */}
+              <div className="card-hover" style={{ ...boxStyle, borderTop: '4px solid #3f51b5' }}>
+                <h3 style={{marginTop: 0, color: '#3f51b5', fontSize: '18px'}}>Add About Info (আমাদের সম্পর্কে / দরবার শরীফ)</h3>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+                  <input type="text" value={aboutTitle} onChange={(e) => setAboutTitle(e.target.value)} placeholder="Title (e.g. পরিচিতি বা ইতিহাস)..." style={inputStyle} />
+                  <input type="number" value={aboutOrder} onChange={(e) => setAboutOrder(e.target.value)} placeholder="Serial Order (e.g. 1)..." style={inputStyle} />
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#555' }}>About Details:</label>
+                  <span className="word-count-badge">Words: {countWords(aboutDesc)}</span>
+                </div>
+                <textarea value={aboutDesc} onChange={(e) => setAboutDesc(e.target.value)} placeholder="দরবার শরীফের ইতিহাস বা বিবরণ এখানে লিখুন..." style={largeTextareaStyle} />
+                <input type="file" accept="image/*" onChange={(e) => setAboutImage(e.target.files[0])} style={{ marginBottom: '12px', fontSize: '13px' }} />
+                <button className="hover-btn" onClick={handleSaveAbout} disabled={aboutUploading} style={{ width: '100%', padding: '12px', backgroundColor: '#3f51b5', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '5px', fontWeight: 'bold', fontSize: '14px' }}>{aboutUploading ? "Saving..." : "Save About Info"}</button>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '15px' }}>
@@ -612,6 +685,68 @@ function App() {
                 </div>
               ))}
               {displayQuotes.length === 0 && <p style={{fontSize: '14px'}}>কোনো কোটস নেই।</p>}
+            </div>
+          </div>
+        )}
+
+        {/* MANAGE NAMAZ SHIKSHA TAB */}
+        {activeTab === 'namaz' && (
+          <div>
+            <h2 style={{ color: '#009688', marginTop: 0, borderBottom: '2px solid #009688', paddingBottom: '10px', fontSize: '20px' }}>Manage Namaz Shiksha</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '15px' }}>
+              {namaz_shikshaList.map((item) => (
+                <div key={item.id} className="card-hover" style={boxStyle}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', marginBottom: '12px' }}>
+                    {item.imageUrl && <img src={item.imageUrl} alt="" style={{ width: '50px', height: '50px', borderRadius: '5px', objectFit: 'cover' }} />}
+                    <div style={{ flex: 1 }}>
+                      <strong style={{ fontSize: '14px' }}>[Serial: {item.order || 0}] {item.title}</strong>
+                      <p style={{ margin: '4px 0 0 0', fontSize: '12px', maxHeight: '70px', overflow: 'hidden', color: '#555', whiteSpace: 'pre-line' }}>{item.description}</p>
+                    </div>
+                  </div>
+                  <div style={{ padding: '6px', backgroundColor: '#f9f9f9', border: '1px dashed #ccc', fontSize: '11px', borderRadius: '4px' }}>
+                    <label style={{ fontWeight: 'bold' }}>Change Image:</label>
+                    <input type="file" accept="image/*" onChange={(e) => handleUpdateImage("namaz_shiksha", item.id, e.target.files[0])} style={{ display: 'block', marginTop: '4px', fontSize: '11px' }} />
+                  </div>
+                  <div style={{ marginTop: '12px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                    <button className="hover-btn" onClick={() => handleEdit("namaz_shiksha", item.id, "order", item.order || 0)} style={{ ...btnStyle, backgroundColor: '#673AB7', flex: '1 1 45%', margin: 0, padding: '8px' }}>Edit Serial</button>
+                    <button className="hover-btn" onClick={() => handleEdit("namaz_shiksha", item.id, "title", item.title)} style={{ ...btnStyle, backgroundColor: '#03A9F4', flex: '1 1 45%', margin: 0, padding: '8px' }}>Edit Title</button>
+                    <button className="hover-btn" onClick={() => handleEdit("namaz_shiksha", item.id, "description", item.description)} style={{ ...btnStyle, backgroundColor: '#FFC107', color: 'black', flex: '1 1 100%', margin: 0, padding: '8px' }}>Edit Detail</button>
+                    <button className="hover-btn" onClick={() => handleDelete("namaz_shiksha", item.id)} style={{ ...btnStyle, backgroundColor: '#F44336', flex: '1 1 100%', margin: 0, padding: '8px' }}>Delete</button>
+                  </div>
+                </div>
+              ))}
+              {namaz_shikshaList.length === 0 && <p style={{fontSize: '14px'}}>কোনো নামাজ শিক্ষার তথ্য নেই।</p>}
+            </div>
+          </div>
+        )}
+
+        {/* MANAGE ABOUT TAB */}
+        {activeTab === 'about' && (
+          <div>
+            <h2 style={{ color: '#3f51b5', marginTop: 0, borderBottom: '2px solid #3f51b5', paddingBottom: '10px', fontSize: '20px' }}>Manage About Info</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '15px' }}>
+              {aboutList.map((item) => (
+                <div key={item.id} className="card-hover" style={boxStyle}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', marginBottom: '12px' }}>
+                    {item.imageUrl && <img src={item.imageUrl} alt="" style={{ width: '50px', height: '50px', borderRadius: '5px', objectFit: 'cover' }} />}
+                    <div style={{ flex: 1 }}>
+                      <strong style={{ fontSize: '14px' }}>[Serial: {item.order || 0}] {item.title}</strong>
+                      <p style={{ margin: '4px 0 0 0', fontSize: '12px', maxHeight: '70px', overflow: 'hidden', color: '#555', whiteSpace: 'pre-line' }}>{item.description}</p>
+                    </div>
+                  </div>
+                  <div style={{ padding: '6px', backgroundColor: '#f9f9f9', border: '1px dashed #ccc', fontSize: '11px', borderRadius: '4px' }}>
+                    <label style={{ fontWeight: 'bold' }}>Change Image:</label>
+                    <input type="file" accept="image/*" onChange={(e) => handleUpdateImage("about", item.id, e.target.files[0])} style={{ display: 'block', marginTop: '4px', fontSize: '11px' }} />
+                  </div>
+                  <div style={{ marginTop: '12px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                    <button className="hover-btn" onClick={() => handleEdit("about", item.id, "order", item.order || 0)} style={{ ...btnStyle, backgroundColor: '#673AB7', flex: '1 1 45%', margin: 0, padding: '8px' }}>Edit Serial</button>
+                    <button className="hover-btn" onClick={() => handleEdit("about", item.id, "title", item.title)} style={{ ...btnStyle, backgroundColor: '#03A9F4', flex: '1 1 45%', margin: 0, padding: '8px' }}>Edit Title</button>
+                    <button className="hover-btn" onClick={() => handleEdit("about", item.id, "description", item.description)} style={{ ...btnStyle, backgroundColor: '#FFC107', color: 'black', flex: '1 1 100%', margin: 0, padding: '8px' }}>Edit Detail</button>
+                    <button className="hover-btn" onClick={() => handleDelete("about", item.id)} style={{ ...btnStyle, backgroundColor: '#F44336', flex: '1 1 100%', margin: 0, padding: '8px' }}>Delete</button>
+                  </div>
+                </div>
+              ))}
+              {aboutList.length === 0 && <p style={{fontSize: '14px'}}>কোনো About তথ্য নেই।</p>}
             </div>
           </div>
         )}
