@@ -33,6 +33,7 @@ function App() {
   const [namaz_shikshaList, setnamaz_shikshaList] = useState([]);
   const [aboutList, setAboutList] = useState([]);
   const [pushTokens, setPushTokens] = useState([]);
+  const [appInstalls, setAppInstalls] = useState([]);
 
   // Form States
   const [author, setAuthor] = useState(''); const [quoteTitle, setQuoteTitle] = useState(''); const [quoteOrder, setQuoteOrder] = useState(''); const [quote, setQuote] = useState(''); const [quoteImage, setQuoteImage] = useState(null); const [quoteUploading, setQuoteUploading] = useState(false);
@@ -112,9 +113,10 @@ function App() {
       setAboutList(fetched); setStats(prev => ({ ...prev, about: snapshot.size }));
     });
     const unsubTokens = onSnapshot(collection(db, "push_tokens"), (snapshot) => {
-      setPushTokens(snapshot.docs.map(doc => doc.data().token));
+      setPushTokens(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     });
-    return () => { unsubAuth(); unsubQuotes(); unsubContacts(); unsubPdfs(); unsubNotices(); unsubJiboni(); unsubGazals(); unsubNamaz(); unsubAbout(); unsubTokens(); };
+    const unsubInstalls = onSnapshot(collection(db, "app_installs"), (snapshot) => setAppInstalls(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))));
+    return () => { unsubAuth(); unsubQuotes(); unsubContacts(); unsubPdfs(); unsubNotices(); unsubJiboni(); unsubGazals(); unsubNamaz(); unsubAbout(); unsubTokens(); unsubInstalls(); };
   }, []);
 
   const openSettings = () => {
@@ -134,7 +136,7 @@ function App() {
     if (pushTokens.length === 0) { alert("এখনো কোনো ইউজার অ্যাপটি ইন্সটল করেনি!"); return; }
     setIsSendingNotify(true);
     try {
-      const messages = pushTokens.map(token => ({ to: token, sound: 'default', title: notifyTitle.trim(), body: notifyBody.trim() }));
+      const messages = pushTokens.map(item => ({ to: item.token || item, sound: 'default', title: notifyTitle.trim(), body: notifyBody.trim() }));
       const chunks = [];
       for (let i = 0; i < messages.length; i += 100) chunks.push(messages.slice(i, i + 100));
       const responses = await Promise.all(chunks.map(chunk => fetch('https://exp.host/--/api/v2/push/send', {
@@ -297,6 +299,7 @@ function App() {
   const pdfTitles = Array.from(new Set(pdfsList.map(item => item.title?.trim()).filter(Boolean))).sort();
 
   const menuItems = [
+    { id: 'installs', label: 'App Installs', icon: '📱', hasSubmenu: false },
     { id: 'dashboard', label: 'Dashboard', icon: '🏠', hasSubmenu: false },
     { id: 'add', label: 'Add Content', icon: '➕', hasSubmenu: false },
     { id: 'gazals', label: 'Manage Gazals', icon: '🎶', hasSubmenu: true, submenuData: gazalAuthors },
@@ -459,6 +462,22 @@ function App() {
               <div className="card-hover stats-box" style={{ flex: '1 1 120px', backgroundColor: '#ff5722', color: 'white', padding: '20px 15px', borderRadius: '10px', textAlign: 'center' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>PDFs</h4><h1 style={{margin: 0, fontSize: '32px'}}>{stats.pdfs}</h1></div>
               <div className="card-hover stats-box" style={{ flex: '1 1 120px', backgroundColor: '#2196F3', color: 'white', padding: '20px 15px', borderRadius: '10px', textAlign: 'center' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Contacts</h4><h1 style={{margin: 0, fontSize: '32px'}}>{stats.contacts}</h1></div>
               <div className="card-hover stats-box" style={{ flex: '1 1 120px', backgroundColor: '#9c27b0', color: 'white', padding: '20px 15px', borderRadius: '10px', textAlign: 'center' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Notices</h4><h1 style={{margin: 0, fontSize: '32px'}}>{stats.notices}</h1></div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'installs' && (
+          <div>
+            <h2 style={{ color: '#0f562a', marginTop: 0, borderBottom: '2px solid #0f562a', paddingBottom: '10px', fontSize: '20px' }}>App Install Analytics</h2>
+            <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap', marginBottom: '20px' }}>
+              <div style={{ flex: '1 1 180px', background: '#0f562a', color: '#fff', padding: '18px', borderRadius: '10px' }}><div>Total install records</div><strong style={{ fontSize: '30px' }}>{appInstalls.length}</strong></div>
+              <div style={{ flex: '1 1 180px', background: '#2196F3', color: '#fff', padding: '18px', borderRadius: '10px' }}><div>Registered devices</div><strong style={{ fontSize: '30px' }}>{new Set(appInstalls.map(item => item.deviceId || item.installId || item.token || item.id)).size}</strong></div>
+            </div>
+            <div style={{ overflowX: 'auto', background: '#fff', borderRadius: '8px', border: '1px solid #ddd' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '620px', fontSize: '13px' }}><thead><tr style={{ background: '#eef5f0', textAlign: 'left' }}>{['#', 'Phone / Device', 'Model', 'OS', 'Installed / Updated'].map(title => <th key={title} style={{ padding: '12px', borderBottom: '1px solid #ddd' }}>{title}</th>)}</tr></thead>
+                <tbody>{appInstalls.map((item, index) => <tr key={item.id}><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{index + 1}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.phone || item.deviceName || item.device || item.deviceId || 'Unknown'}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.model || item.deviceModel || 'Unknown'}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.os || item.platform || item.osVersion || 'Unknown'}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.installedAt?.toDate ? item.installedAt.toDate().toLocaleString() : item.installedAt || '—'}</td></tr>)}</tbody>
+              </table>
+              {appInstalls.length === 0 && <p style={{ padding: '20px', color: '#666' }}>No install data found. Save device details in the <code>app_installs</code> collection from the user app.</p>}
             </div>
           </div>
         )}
