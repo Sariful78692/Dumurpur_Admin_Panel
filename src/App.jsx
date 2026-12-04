@@ -133,10 +133,15 @@ function App() {
 
   const handleSendNotification = async () => {
     if (!notifyTitle || !notifyBody) { alert("à¦¨à§‹à¦Ÿà¦¿à¦«à¦¿à¦•à§‡à¦¶à¦¨à§‡à¦° à¦¶à¦¿à¦°à§‹à¦¨à¦¾à¦® à¦“ à¦®à§‡à¦¸à§‡à¦œ à¦²à¦¿à¦–à§à¦¨!"); return; }
-    if (pushTokens.length === 0) { alert("à¦à¦–à¦¨à§‹ à¦•à§‹à¦¨à§‹ à¦‡à¦‰à¦œà¦¾à¦° à¦…à§à¦¯à¦¾à¦ªà¦Ÿà¦¿ à¦‡à¦¨à§à¦¸à¦Ÿà¦² à¦•à¦°à§‡à¦¨à¦¿!"); return; }
+    const notificationTokens = Array.from(new Set(
+      [...pushTokens, ...appInstalls]
+        .map(item => typeof item === 'string' ? item : (item.token || item.pushToken || item.expoPushToken))
+        .filter(token => typeof token === 'string' && token.trim())
+    ));
+    if (notificationTokens.length === 0) { alert("কোনো registered push token পাওয়া যায়নি। App-টি একবার খুলে notification permission দিন।"); return; }
     setIsSendingNotify(true);
     try {
-      const messages = pushTokens.map(item => ({ to: item.token || item, sound: 'default', title: notifyTitle.trim(), body: notifyBody.trim() }));
+      const messages = notificationTokens.map(token => ({ to: token, sound: 'default', title: notifyTitle.trim(), body: notifyBody.trim() }));
       const chunks = [];
       for (let i = 0; i < messages.length; i += 100) chunks.push(messages.slice(i, i + 100));
       const responses = await Promise.all(chunks.map(chunk => fetch('https://exp.host/--/api/v2/push/send', {
@@ -241,14 +246,15 @@ function App() {
 
   const handleUploadPDF = async () => {
     if (pdfTitle !== "" && pdfFile !== null) {
-      if (pdfFile.type !== "application/pdf") { alert("শুধু PDF ফাইল আপলোড করুন!"); return; }
+      const isPdf = pdfFile.type === "application/pdf" || pdfFile.name.toLowerCase().endsWith(".pdf");
+      if (!isPdf) { alert("শুধু PDF ফাইল আপলোড করুন!"); return; }
       if (pdfFile.size > 100 * 1024 * 1024) { alert("PDF ফাইলের সাইজ 100 MB-এর মধ্যে হতে হবে!"); return; }
       setUploading(true); setUploadProgress(0);
       try {
         const pdfUrl = await uploadToCloudinaryWithProgress(pdfFile, (progress) => { setUploadProgress(progress); }, "raw");
         await addDoc(collection(db, "pdfs"), { title: pdfTitle, url: pdfUrl, dateAdded: new Date() });
         alert("à¦ªà¦¿à¦¡à¦¿à¦à¦« à¦†à¦ªà¦²à§‹à¦¡ à¦¹à¦¯à¦¼à§‡à¦›à§‡!"); setPdfTitle(''); setPdfFile(null); setUploading(false); setUploadProgress(0);
-      } catch (error) { if (error.message !== "Upload cancelled") alert("à¦ªà¦¿à¦¡à¦¿à¦à¦« à¦†à¦ªà¦²à§‹à¦¡à§‡ à¦¸à¦®à¦¸à§à¦¯à¦¾ à¦¹à¦¯à¦¼à§‡à¦›à§‡à¥¤"); setUploading(false); setUploadProgress(0); }
+      } catch (error) { if (error.message !== "Upload cancelled") alert(`PDF upload failed: ${error.message}`); setUploading(false); setUploadProgress(0); }
     } else alert("à¦¨à¦¾à¦® à¦à¦¬à¦‚ à¦«à¦¾à¦‡à¦² à¦¸à¦¿à¦²à§‡à¦•à§à¦Ÿ à¦•à¦°à§à¦¨!");
   };
 
