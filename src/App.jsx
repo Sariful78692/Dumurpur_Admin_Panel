@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { db } from './firebase';
 import { collection, addDoc, doc, deleteDoc, updateDoc, onSnapshot } from 'firebase/firestore';
 import Login from './Login'; // à¦²à¦—à¦‡à¦¨ à¦ªà§‡à¦œ à¦‡à¦®à¦ªà§‹à¦°à§à¦Ÿ à¦•à¦°à¦¾ à¦¹à¦²à§‹
@@ -452,7 +452,7 @@ function App() {
           <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.65)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000, padding: '20px' }}>
             <div className="modal-content" style={{ backgroundColor: 'white', padding: '25px', borderRadius: '10px', width: '100%', maxWidth: '850px', maxHeight: '90vh', display: 'flex', flexDirection: 'column', boxShadow: '0 6px 25px rgba(0,0,0,0.25)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                <h3 style={{ margin: 0, color: '#333', fontSize: '18px' }}>Edit Content (à¦¬à¦¿à¦¬à¦°à¦£ à¦¸à¦®à§à¦ªà¦¾à¦¦à¦¨à¦¾)</h3>
+                <h3 style={{ margin: 0, color: '#333', fontSize: '18px' }}>Edit Content (বিবরণ সম্পাদনা)</h3>
                 <span className="word-count-badge">Words: {countWords(editModal.value)}</span>
               </div>
               <textarea value={editModal.value} onChange={(e) => setEditModal({ ...editModal, value: e.target.value })} style={{ ...largeTextareaStyle, minHeight: '380px', flex: 1 }} placeholder="à¦à¦–à¦¾à¦¨à§‡ à¦¬à¦¡à¦¼ à¦¬à¦¿à¦¬à¦°à¦£ à¦¬à¦¾ à¦²à¦¿à¦°à¦¿à¦•à§à¦¸ à¦²à¦¿à¦–à§à¦¨..." />
