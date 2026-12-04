@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { db } from './firebase';
 import { collection, addDoc, doc, deleteDoc, updateDoc, onSnapshot } from 'firebase/firestore';
-import Login from './Login'; // লগইন পেজ ইমপোর্ট করা হলো
+import Login from './Login'; // à¦²à¦—à¦‡à¦¨ à¦ªà§‡à¦œ à¦‡à¦®à¦ªà§‹à¦°à§à¦Ÿ à¦•à¦°à¦¾ à¦¹à¦²à§‹
 
 function App() {
   // Login State
@@ -124,16 +124,16 @@ function App() {
   };
 
   const handleSaveSettings = async () => {
-    if(newUsername === "" || newPassword === "" || newRecoveryCode === "") { alert("কোনো ঘর ফাঁকা রাখা যাবে না!"); return; }
+    if(newUsername === "" || newPassword === "" || newRecoveryCode === "") { alert("à¦•à§‹à¦¨à§‹ à¦˜à¦° à¦«à¦¾à¦à¦•à¦¾ à¦°à¦¾à¦–à¦¾ à¦¯à¦¾à¦¬à§‡ à¦¨à¦¾!"); return; }
     try {
       await updateDoc(doc(db, "admin_credentials", authDocId), { username: newUsername, password: newPassword, recoveryCode: newRecoveryCode });
-      alert("অ্যাডমিন সেটিংস সফলভাবে আপডেট হয়েছে!"); setShowSettingsModal(false);
-    } catch (error) { alert("সমস্যা হয়েছে!"); }
+      alert("à¦…à§à¦¯à¦¾à¦¡à¦®à¦¿à¦¨ à¦¸à§‡à¦Ÿà¦¿à¦‚à¦¸ à¦¸à¦«à¦²à¦­à¦¾à¦¬à§‡ à¦†à¦ªà¦¡à§‡à¦Ÿ à¦¹à¦¯à¦¼à§‡à¦›à§‡!"); setShowSettingsModal(false);
+    } catch (error) { alert("à¦¸à¦®à¦¸à§à¦¯à¦¾ à¦¹à¦¯à¦¼à§‡à¦›à§‡!"); }
   };
 
   const handleSendNotification = async () => {
-    if (!notifyTitle || !notifyBody) { alert("নোটিফিকেশনের শিরোনাম ও মেসেজ লিখুন!"); return; }
-    if (pushTokens.length === 0) { alert("এখনো কোনো ইউজার অ্যাপটি ইন্সটল করেনি!"); return; }
+    if (!notifyTitle || !notifyBody) { alert("à¦¨à§‹à¦Ÿà¦¿à¦«à¦¿à¦•à§‡à¦¶à¦¨à§‡à¦° à¦¶à¦¿à¦°à§‹à¦¨à¦¾à¦® à¦“ à¦®à§‡à¦¸à§‡à¦œ à¦²à¦¿à¦–à§à¦¨!"); return; }
+    if (pushTokens.length === 0) { alert("à¦à¦–à¦¨à§‹ à¦•à§‹à¦¨à§‹ à¦‡à¦‰à¦œà¦¾à¦° à¦…à§à¦¯à¦¾à¦ªà¦Ÿà¦¿ à¦‡à¦¨à§à¦¸à¦Ÿà¦² à¦•à¦°à§‡à¦¨à¦¿!"); return; }
     setIsSendingNotify(true);
     try {
       const messages = pushTokens.map(item => ({ to: item.token || item, sound: 'default', title: notifyTitle.trim(), body: notifyBody.trim() }));
@@ -147,34 +147,41 @@ function App() {
       if (responses.some(response => !response.ok)) throw new Error('Expo request failed');
       const result = (await Promise.all(responses.map(response => response.json()))).flatMap(data => data.data || []);
       if (result.some(ticket => ticket.status === 'error')) throw new Error('Expo rejected a notification');
-      alert("সবার কাছে নোটিফিকেশন পাঠানো হয়েছে!"); setNotifyTitle(''); setNotifyBody('');
-    } catch (error) { alert("নোটিফিকেশন পাঠাতে সমস্যা হয়েছে।"); }
+      alert("à¦¸à¦¬à¦¾à¦° à¦•à¦¾à¦›à§‡ à¦¨à§‹à¦Ÿà¦¿à¦«à¦¿à¦•à§‡à¦¶à¦¨ à¦ªà¦¾à¦ à¦¾à¦¨à§‹ à¦¹à¦¯à¦¼à§‡à¦›à§‡!"); setNotifyTitle(''); setNotifyBody('');
+    } catch (error) { alert("à¦¨à§‹à¦Ÿà¦¿à¦«à¦¿à¦•à§‡à¦¶à¦¨ à¦ªà¦¾à¦ à¦¾à¦¤à§‡ à¦¸à¦®à¦¸à§à¦¯à¦¾ à¦¹à¦¯à¦¼à§‡à¦›à§‡à¥¤"); }
     setIsSendingNotify(false);
   };
 
-  const uploadToCloudinaryWithProgress = (file, onProgress) => {
+  const uploadToCloudinaryWithProgress = (file, onProgress, resourceType = "auto") => {
     return new Promise((resolve, reject) => {
-      const formData = new FormData(); formData.append("file", file); formData.append("upload_preset", UPLOAD_PRESET); formData.append("resource_type", "auto");
+      const formData = new FormData(); formData.append("file", file); formData.append("upload_preset", UPLOAD_PRESET);
       const xhr = new XMLHttpRequest(); xhrRef.current = xhr;
-      xhr.open("POST", `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`, true);
+      xhr.open("POST", `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${resourceType}/upload`, true);
       xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.round((e.loaded * 100) / e.total)); };
-      xhr.onload = () => { if (xhr.status === 200) resolve(JSON.parse(xhr.responseText).secure_url); else reject(new Error("Upload failed")); };
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) resolve(JSON.parse(xhr.responseText).secure_url);
+        else {
+          let message = `Upload failed (${xhr.status})`;
+          try { message = JSON.parse(xhr.responseText)?.error?.message || message; } catch { /* keep status */ }
+          reject(new Error(message));
+        }
+      };
       xhr.onerror = () => reject(new Error("Network error")); xhr.onabort = () => reject(new Error("Upload cancelled"));
       xhr.send(formData);
     });
   };
 
-  const handleCancelUpload = () => { if (xhrRef.current) xhrRef.current.abort(); setUploading(false); setUploadProgress(0); alert("আপলোড বাতিল করা হয়েছে!"); };
+  const handleCancelUpload = () => { if (xhrRef.current) xhrRef.current.abort(); setUploading(false); setUploadProgress(0); alert("à¦†à¦ªà¦²à§‹à¦¡ à¦¬à¦¾à¦¤à¦¿à¦² à¦•à¦°à¦¾ à¦¹à¦¯à¦¼à§‡à¦›à§‡!"); };
 
   const handleSaveQuote = async () => {
     if (quote !== "" && author !== "") {
       setQuoteUploading(true);
       try {
         let imageUrl = ""; if (quoteImage) imageUrl = await uploadToCloudinaryWithProgress(quoteImage, () => {});
-        await addDoc(collection(db, "quotes"), { authorName: author, title: quoteTitle || "উপদেশ", order: Number(quoteOrder) || 0, bani: quote, imageUrl: imageUrl, dateAdded: new Date() });
-        alert("বাণী সফলভাবে সেভ হয়েছে!"); setAuthor(''); setQuoteTitle(''); setQuoteOrder(''); setQuote(''); setQuoteImage(null); setQuoteUploading(false);
-      } catch (error) { alert("সমস্যা হয়েছে।"); setQuoteUploading(false); }
-    } else alert("নাম এবং বাণী লিখুন!");
+        await addDoc(collection(db, "quotes"), { authorName: author, title: quoteTitle || "à¦‰à¦ªà¦¦à§‡à¦¶", order: Number(quoteOrder) || 0, bani: quote, imageUrl: imageUrl, dateAdded: new Date() });
+        alert("à¦¬à¦¾à¦£à§€ à¦¸à¦«à¦²à¦­à¦¾à¦¬à§‡ à¦¸à§‡à¦­ à¦¹à¦¯à¦¼à§‡à¦›à§‡!"); setAuthor(''); setQuoteTitle(''); setQuoteOrder(''); setQuote(''); setQuoteImage(null); setQuoteUploading(false);
+      } catch (error) { alert("à¦¸à¦®à¦¸à§à¦¯à¦¾ à¦¹à¦¯à¦¼à§‡à¦›à§‡à¥¤"); setQuoteUploading(false); }
+    } else alert("à¦¨à¦¾à¦® à¦à¦¬à¦‚ à¦¬à¦¾à¦£à§€ à¦²à¦¿à¦–à§à¦¨!");
   };
 
   const handleSaveJiboni = async () => {
@@ -182,10 +189,10 @@ function App() {
       setJiboniUploading(true);
       try {
         let imageUrl = ""; if (jiboniImage) imageUrl = await uploadToCloudinaryWithProgress(jiboniImage, () => {});
-        await addDoc(collection(db, "jiboni"), { authorName: jiboniAuthor, title: jiboniTitle || "উপাধি", description: jiboniDesc, order: Number(jiboniOrder) || 0, imageUrl: imageUrl, dateAdded: new Date() });
-        alert("জীবনী সফলভাবে সেভ হয়েছে!"); setJiboniAuthor(''); setJiboniTitle(''); setJiboniDesc(''); setJiboniOrder(''); setJiboniImage(null); setJiboniUploading(false);
-      } catch (error) { alert("সমস্যা হয়েছে।"); setJiboniUploading(false); }
-    } else alert("নাম এবং বিবরণ লিখুন!");
+        await addDoc(collection(db, "jiboni"), { authorName: jiboniAuthor, title: jiboniTitle || "à¦‰à¦ªà¦¾à¦§à¦¿", description: jiboniDesc, order: Number(jiboniOrder) || 0, imageUrl: imageUrl, dateAdded: new Date() });
+        alert("à¦œà§€à¦¬à¦¨à§€ à¦¸à¦«à¦²à¦­à¦¾à¦¬à§‡ à¦¸à§‡à¦­ à¦¹à¦¯à¦¼à§‡à¦›à§‡!"); setJiboniAuthor(''); setJiboniTitle(''); setJiboniDesc(''); setJiboniOrder(''); setJiboniImage(null); setJiboniUploading(false);
+      } catch (error) { alert("à¦¸à¦®à¦¸à§à¦¯à¦¾ à¦¹à¦¯à¦¼à§‡à¦›à§‡à¥¤"); setJiboniUploading(false); }
+    } else alert("à¦¨à¦¾à¦® à¦à¦¬à¦‚ à¦¬à¦¿à¦¬à¦°à¦£ à¦²à¦¿à¦–à§à¦¨!");
   };
 
   const handleSaveGazal = async () => {
@@ -193,10 +200,10 @@ function App() {
       setGazalUploading(true);
       try {
         let imageUrl = ""; if (gazalImage) imageUrl = await uploadToCloudinaryWithProgress(gazalImage, () => {});
-        await addDoc(collection(db, "gazals"), { authorName: gazalAuthor, title: gazalTitle || "শিরোনাম", description: gazalDesc, order: Number(gazalOrder) || 0, imageUrl: imageUrl, dateAdded: new Date() });
-        alert("গজল সফলভাবে সেভ হয়েছে!"); setGazalAuthor(''); setGazalTitle(''); setGazalDesc(''); setGazalOrder(''); setGazalImage(null); setGazalUploading(false);
-      } catch (error) { alert("সমস্যা হয়েছে।"); setGazalUploading(false); }
-    } else alert("নাম এবং লিরিক্স লিখুন!");
+        await addDoc(collection(db, "gazals"), { authorName: gazalAuthor, title: gazalTitle || "à¦¶à¦¿à¦°à§‹à¦¨à¦¾à¦®", description: gazalDesc, order: Number(gazalOrder) || 0, imageUrl: imageUrl, dateAdded: new Date() });
+        alert("à¦—à¦œà¦² à¦¸à¦«à¦²à¦­à¦¾à¦¬à§‡ à¦¸à§‡à¦­ à¦¹à¦¯à¦¼à§‡à¦›à§‡!"); setGazalAuthor(''); setGazalTitle(''); setGazalDesc(''); setGazalOrder(''); setGazalImage(null); setGazalUploading(false);
+      } catch (error) { alert("à¦¸à¦®à¦¸à§à¦¯à¦¾ à¦¹à¦¯à¦¼à§‡à¦›à§‡à¥¤"); setGazalUploading(false); }
+    } else alert("à¦¨à¦¾à¦® à¦à¦¬à¦‚ à¦²à¦¿à¦°à¦¿à¦•à§à¦¸ à¦²à¦¿à¦–à§à¦¨!");
   };
 
   const handleSavenamaz_shiksha = async () => {
@@ -205,9 +212,9 @@ function App() {
       try {
         let imageUrl = ""; if (namazImage) imageUrl = await uploadToCloudinaryWithProgress(namazImage, () => {});
         await addDoc(collection(db, "namaz_shiksha"), { title: namazTitle, description: namazDesc, order: Number(namazOrder) || 0, imageUrl: imageUrl, dateAdded: new Date() });
-        alert("নামাজ শিক্ষার অধ্যায় সেভ হয়েছে!"); setNamazTitle(''); setNamazDesc(''); setNamazOrder(''); setNamazImage(null); setNamazUploading(false);
-      } catch (error) { alert("সমস্যা হয়েছে।"); setNamazUploading(false); }
-    } else alert("শিরোনাম এবং বিবরণ লিখুন!");
+        alert("à¦¨à¦¾à¦®à¦¾à¦œ à¦¶à¦¿à¦•à§à¦·à¦¾à¦° à¦…à¦§à§à¦¯à¦¾à¦¯à¦¼ à¦¸à§‡à¦­ à¦¹à¦¯à¦¼à§‡à¦›à§‡!"); setNamazTitle(''); setNamazDesc(''); setNamazOrder(''); setNamazImage(null); setNamazUploading(false);
+      } catch (error) { alert("à¦¸à¦®à¦¸à§à¦¯à¦¾ à¦¹à¦¯à¦¼à§‡à¦›à§‡à¥¤"); setNamazUploading(false); }
+    } else alert("à¦¶à¦¿à¦°à§‹à¦¨à¦¾à¦® à¦à¦¬à¦‚ à¦¬à¦¿à¦¬à¦°à¦£ à¦²à¦¿à¦–à§à¦¨!");
   };
 
   const handleSaveAbout = async () => {
@@ -216,9 +223,9 @@ function App() {
       try {
         let imageUrl = ""; if (aboutImage) imageUrl = await uploadToCloudinaryWithProgress(aboutImage, () => {});
         await addDoc(collection(db, "about"), { title: aboutTitle, description: aboutDesc, order: Number(aboutOrder) || 0, imageUrl: imageUrl, dateAdded: new Date() });
-        alert("About তথ্য সেভ হয়েছে!"); setAboutTitle(''); setAboutDesc(''); setAboutOrder(''); setAboutImage(null); setAboutUploading(false);
-      } catch (error) { alert("সমস্যা হয়েছে।"); setAboutUploading(false); }
-    } else alert("শিরোনাম এবং বিবরণ লিখুন!");
+        alert("About à¦¤à¦¥à§à¦¯ à¦¸à§‡à¦­ à¦¹à¦¯à¦¼à§‡à¦›à§‡!"); setAboutTitle(''); setAboutDesc(''); setAboutOrder(''); setAboutImage(null); setAboutUploading(false);
+      } catch (error) { alert("à¦¸à¦®à¦¸à§à¦¯à¦¾ à¦¹à¦¯à¦¼à§‡à¦›à§‡à¥¤"); setAboutUploading(false); }
+    } else alert("à¦¶à¦¿à¦°à§‹à¦¨à¦¾à¦® à¦à¦¬à¦‚ à¦¬à¦¿à¦¬à¦°à¦£ à¦²à¦¿à¦–à§à¦¨!");
   };
 
   const handleSaveContact = async () => {
@@ -227,20 +234,22 @@ function App() {
       try {
         let imageUrl = ""; if (contactImage) imageUrl = await uploadToCloudinaryWithProgress(contactImage, () => {});
         await addDoc(collection(db, "contacts"), { name: contactName, phone: contactNumber, imageUrl: imageUrl, dateAdded: new Date() });
-        alert("কন্টাক্ট সেভ হয়েছে!"); setContactName(''); setContactNumber(''); setContactImage(null); setContactUploading(false);
-      } catch (error) { alert("সমস্যা হয়েছে।"); setContactUploading(false); }
-    } else alert("নাম এবং নম্বর লিখুন!");
+        alert("à¦•à¦¨à§à¦Ÿà¦¾à¦•à§à¦Ÿ à¦¸à§‡à¦­ à¦¹à¦¯à¦¼à§‡à¦›à§‡!"); setContactName(''); setContactNumber(''); setContactImage(null); setContactUploading(false);
+      } catch (error) { alert("à¦¸à¦®à¦¸à§à¦¯à¦¾ à¦¹à¦¯à¦¼à§‡à¦›à§‡à¥¤"); setContactUploading(false); }
+    } else alert("à¦¨à¦¾à¦® à¦à¦¬à¦‚ à¦¨à¦®à§à¦¬à¦° à¦²à¦¿à¦–à§à¦¨!");
   };
 
   const handleUploadPDF = async () => {
     if (pdfTitle !== "" && pdfFile !== null) {
+      if (pdfFile.type !== "application/pdf") { alert("শুধু PDF ফাইল আপলোড করুন!"); return; }
+      if (pdfFile.size > 100 * 1024 * 1024) { alert("PDF ফাইলের সাইজ 100 MB-এর মধ্যে হতে হবে!"); return; }
       setUploading(true); setUploadProgress(0);
       try {
-        const pdfUrl = await uploadToCloudinaryWithProgress(pdfFile, (progress) => { setUploadProgress(progress); });
+        const pdfUrl = await uploadToCloudinaryWithProgress(pdfFile, (progress) => { setUploadProgress(progress); }, "raw");
         await addDoc(collection(db, "pdfs"), { title: pdfTitle, url: pdfUrl, dateAdded: new Date() });
-        alert("পিডিএফ আপলোড হয়েছে!"); setPdfTitle(''); setPdfFile(null); setUploading(false); setUploadProgress(0);
-      } catch (error) { if (error.message !== "Upload cancelled") alert("পিডিএফ আপলোডে সমস্যা হয়েছে।"); setUploading(false); setUploadProgress(0); }
-    } else alert("নাম এবং ফাইল সিলেক্ট করুন!");
+        alert("à¦ªà¦¿à¦¡à¦¿à¦à¦« à¦†à¦ªà¦²à§‹à¦¡ à¦¹à¦¯à¦¼à§‡à¦›à§‡!"); setPdfTitle(''); setPdfFile(null); setUploading(false); setUploadProgress(0);
+      } catch (error) { if (error.message !== "Upload cancelled") alert("à¦ªà¦¿à¦¡à¦¿à¦à¦« à¦†à¦ªà¦²à§‹à¦¡à§‡ à¦¸à¦®à¦¸à§à¦¯à¦¾ à¦¹à¦¯à¦¼à§‡à¦›à§‡à¥¤"); setUploading(false); setUploadProgress(0); }
+    } else alert("à¦¨à¦¾à¦® à¦à¦¬à¦‚ à¦«à¦¾à¦‡à¦² à¦¸à¦¿à¦²à§‡à¦•à§à¦Ÿ à¦•à¦°à§à¦¨!");
   };
 
   const handleSaveNotice = async () => {
@@ -249,9 +258,9 @@ function App() {
       try {
         let imageUrl = ""; if (noticeImage) imageUrl = await uploadToCloudinaryWithProgress(noticeImage, () => {});
         await addDoc(collection(db, "notices"), { title: noticeTitle, description: noticeDesc, imageUrl: imageUrl, dateAdded: new Date() });
-        alert("বিজ্ঞপ্তি প্রকাশিত হয়েছে!"); setNoticeTitle(''); setNoticeDesc(''); setNoticeImage(null); setNoticeUploading(false);
-      } catch (error) { alert("সমস্যা হয়েছে।"); setNoticeUploading(false); }
-    } else alert("শিরোনাম এবং বিবরণ লিখুন!");
+        alert("à¦¬à¦¿à¦œà§à¦žà¦ªà§à¦¤à¦¿ à¦ªà§à¦°à¦•à¦¾à¦¶à¦¿à¦¤ à¦¹à¦¯à¦¼à§‡à¦›à§‡!"); setNoticeTitle(''); setNoticeDesc(''); setNoticeImage(null); setNoticeUploading(false);
+      } catch (error) { alert("à¦¸à¦®à¦¸à§à¦¯à¦¾ à¦¹à¦¯à¦¼à§‡à¦›à§‡à¥¤"); setNoticeUploading(false); }
+    } else alert("à¦¶à¦¿à¦°à§‹à¦¨à¦¾à¦® à¦à¦¬à¦‚ à¦¬à¦¿à¦¬à¦°à¦£ à¦²à¦¿à¦–à§à¦¨!");
   };
 
   const handleDelete = async (collectionName, id) => {
@@ -262,7 +271,7 @@ function App() {
 
   const handleUpdateImage = async (collectionName, id, file) => {
     if (file) {
-      alert("ছবি আপডেট হচ্ছে...");
+      alert("à¦›à¦¬à¦¿ à¦†à¦ªà¦¡à§‡à¦Ÿ à¦¹à¦šà§à¦›à§‡...");
       try {
         const newImageUrl = await uploadToCloudinaryWithProgress(file, () => {});
         await updateDoc(doc(db, collectionName, id), { imageUrl: newImageUrl });
@@ -299,17 +308,17 @@ function App() {
   const pdfTitles = Array.from(new Set(pdfsList.map(item => item.title?.trim()).filter(Boolean))).sort();
 
   const menuItems = [
-    { id: 'installs', label: 'App Installs', icon: '📱', hasSubmenu: false },
-    { id: 'dashboard', label: 'Dashboard', icon: '🏠', hasSubmenu: false },
-    { id: 'add', label: 'Add Content', icon: '➕', hasSubmenu: false },
-    { id: 'gazals', label: 'Manage Gazals', icon: '🎶', hasSubmenu: true, submenuData: gazalAuthors },
-    { id: 'jiboni', label: 'Manage Jiboni', icon: '📖', hasSubmenu: true, submenuData: jiboniAuthors },
-    { id: 'quotes', label: 'Manage Quotes', icon: '💬', hasSubmenu: true, submenuData: quoteAuthors },
-    { id: 'namaz', label: 'Manage Namaz Shiksha', icon: '🕌', hasSubmenu: false },
-    { id: 'about', label: 'Manage About', icon: 'ℹ️', hasSubmenu: false },
-    { id: 'pdfs', label: 'Manage PDFs', icon: '📚', hasSubmenu: true, submenuData: pdfTitles },
-    { id: 'contacts', label: 'Manage Contacts', icon: '📞', hasSubmenu: false },
-    { id: 'notices', label: 'Manage Notices', icon: '📌', hasSubmenu: false },
+    { id: 'installs', label: 'App Installs', icon: 'ðŸ“±', hasSubmenu: false },
+    { id: 'dashboard', label: 'Dashboard', icon: 'ðŸ ', hasSubmenu: false },
+    { id: 'add', label: 'Add Content', icon: 'âž•', hasSubmenu: false },
+    { id: 'gazals', label: 'Manage Gazals', icon: 'ðŸŽ¶', hasSubmenu: true, submenuData: gazalAuthors },
+    { id: 'jiboni', label: 'Manage Jiboni', icon: 'ðŸ“–', hasSubmenu: true, submenuData: jiboniAuthors },
+    { id: 'quotes', label: 'Manage Quotes', icon: 'ðŸ’¬', hasSubmenu: true, submenuData: quoteAuthors },
+    { id: 'namaz', label: 'Manage Namaz Shiksha', icon: 'ðŸ•Œ', hasSubmenu: false },
+    { id: 'about', label: 'Manage About', icon: 'â„¹ï¸', hasSubmenu: false },
+    { id: 'pdfs', label: 'Manage PDFs', icon: 'ðŸ“š', hasSubmenu: true, submenuData: pdfTitles },
+    { id: 'contacts', label: 'Manage Contacts', icon: 'ðŸ“ž', hasSubmenu: false },
+    { id: 'notices', label: 'Manage Notices', icon: 'ðŸ“Œ', hasSubmenu: false },
   ];
 
   const handleMainMenuClick = (item) => {
@@ -371,20 +380,20 @@ function App() {
                 style={{ padding: '12px 20px', cursor: 'pointer', backgroundColor: activeTab === item.id ? 'rgba(255,255,255,0.2)' : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '14px', fontWeight: activeTab === item.id ? 'bold' : 'normal' }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><span style={{ fontSize: '17px' }}>{item.icon}</span> {item.label}</div>
-                {item.hasSubmenu && <span style={{ fontSize: '10px', opacity: 0.8, transition: 'transform 0.3s', transform: openMenu === item.id ? 'rotate(180deg)' : 'rotate(0deg)' }}>▼</span>}
+                {item.hasSubmenu && <span style={{ fontSize: '10px', opacity: 0.8, transition: 'transform 0.3s', transform: openMenu === item.id ? 'rotate(180deg)' : 'rotate(0deg)' }}>â–¼</span>}
               </div>
               {item.hasSubmenu && (
                 <div style={{ maxHeight: openMenu === item.id ? '400px' : '0px', overflowY: 'auto', transition: 'max-height 0.3s ease-in-out', backgroundColor: 'rgba(0,0,0,0.1)' }}>
                   {item.submenuData.length === 0 ? (
-                    <p style={{ padding: '8px 40px', fontSize: '12px', color: '#ccc', margin: 0 }}>কোনো ডাটা নেই</p>
+                    <p style={{ padding: '8px 40px', fontSize: '12px', color: '#ccc', margin: 0 }}>à¦•à§‹à¦¨à§‹ à¦¡à¦¾à¦Ÿà¦¾ à¦¨à§‡à¦‡</p>
                   ) : (
                     <div style={{ padding: '5px 0' }}>
                       <div className="submenu-item" onClick={() => handleSubmenuClick(item.id, null)} style={{ padding: '10px 40px', cursor: 'pointer', fontSize: '13px', color: (activeTab === item.id && selectedFilter === null) ? '#f9bf3a' : '#ddd', fontWeight: (activeTab === item.id && selectedFilter === null) ? 'bold' : 'normal' }}>
-                        ▪ <span style={{ marginLeft: '5px' }}>View All</span>
+                        â–ª <span style={{ marginLeft: '5px' }}>View All</span>
                       </div>
                       {item.submenuData.map(val => (
                         <div key={val} className="submenu-item" onClick={() => handleSubmenuClick(item.id, val)} style={{ padding: '10px 40px', cursor: 'pointer', fontSize: '13px', color: (activeTab === item.id && selectedFilter === val) ? '#f9bf3a' : '#ddd', fontWeight: (activeTab === item.id && selectedFilter === val) ? 'bold' : 'normal', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          ▪ <span style={{ marginLeft: '5px' }}>{val}</span>
+                          â–ª <span style={{ marginLeft: '5px' }}>{val}</span>
                         </div>
                       ))}
                     </div>
@@ -397,7 +406,7 @@ function App() {
         <div style={{ padding: '15px 20px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
           <p style={{ margin: '0 0 10px 0', fontSize: '12px', color: '#eaf7ee' }}>Logged in as: <strong>{adminAuth.username}</strong></p>
           <div style={{ display: 'flex', gap: '8px' }}>
-            <button className="hover-btn" onClick={openSettings} style={{ flex: 1, padding: '7px', backgroundColor: '#2196F3', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>⚙️ Settings</button>
+            <button className="hover-btn" onClick={openSettings} style={{ flex: 1, padding: '7px', backgroundColor: '#2196F3', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>âš™ï¸ Settings</button>
             <button className="hover-btn" onClick={() => setIsLoggedIn(false)} style={{ flex: 1, padding: '7px', backgroundColor: '#F44336', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>Logout</button>
           </div>
         </div>
@@ -405,7 +414,7 @@ function App() {
 
       <div className="main-content">
         <div style={{ display: 'flex', alignItems: 'center', marginBottom: '20px', backgroundColor: '#fff', padding: '12px 20px', borderRadius: '8px', boxShadow: '0 2px 10px rgba(0,0,0,0.05)' }}>
-          <button className="hover-btn" onClick={() => setIsSidebarOpen(!isSidebarOpen)} style={{ background: '#f4f7f6', border: 'none', fontSize: '22px', cursor: 'pointer', color: '#0f562a', marginRight: '15px', padding: '4px 8px', borderRadius: '5px' }}>☰</button>
+          <button className="hover-btn" onClick={() => setIsSidebarOpen(!isSidebarOpen)} style={{ background: '#f4f7f6', border: 'none', fontSize: '22px', cursor: 'pointer', color: '#0f562a', marginRight: '15px', padding: '4px 8px', borderRadius: '5px' }}>â˜°</button>
           <h3 className="header-title" style={{ margin: 0, color: '#333', fontSize: '18px', fontWeight: '800' }}>
             {menuItems.find(m => m.id === activeTab)?.label} {selectedFilter ? ` > ${selectedFilter}` : ''}
           </h3>
@@ -421,9 +430,9 @@ function App() {
               <label style={{ fontWeight: 'bold', fontSize: '12px', color: '#555' }}>Password:</label>
               <input type="text" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} style={inputStyle} />
               <hr style={{ margin: '12px 0', border: '0.5px solid #eee' }} />
-              <p style={{ fontSize: '11px', color: '#e91e63', marginBottom: '10px', marginTop: 0, lineHeight: '1.4' }}>পাসওয়ার্ড ভুলে গেলে রিকভার করার জন্য নিচে একটি গোপন কোড সেট করে রাখুন (যেমন: 1234)।</p>
+              <p style={{ fontSize: '11px', color: '#e91e63', marginBottom: '10px', marginTop: 0, lineHeight: '1.4' }}>à¦ªà¦¾à¦¸à¦“à¦¯à¦¼à¦¾à¦°à§à¦¡ à¦­à§à¦²à§‡ à¦—à§‡à¦²à§‡ à¦°à¦¿à¦•à¦­à¦¾à¦° à¦•à¦°à¦¾à¦° à¦œà¦¨à§à¦¯ à¦¨à¦¿à¦šà§‡ à¦à¦•à¦Ÿà¦¿ à¦—à§‹à¦ªà¦¨ à¦•à§‹à¦¡ à¦¸à§‡à¦Ÿ à¦•à¦°à§‡ à¦°à¦¾à¦–à§à¦¨ (à¦¯à§‡à¦®à¦¨: 1234)à¥¤</p>
               <label style={{ fontWeight: 'bold', fontSize: '12px', color: '#555' }}>Recovery Code:</label>
-              <input type="text" value={newRecoveryCode} onChange={(e) => setNewRecoveryCode(e.target.value)} placeholder="আপনার গোপন কোড..." style={{ ...inputStyle, letterSpacing: '1px' }} />
+              <input type="text" value={newRecoveryCode} onChange={(e) => setNewRecoveryCode(e.target.value)} placeholder="à¦†à¦ªà¦¨à¦¾à¦° à¦—à§‹à¦ªà¦¨ à¦•à§‹à¦¡..." style={{ ...inputStyle, letterSpacing: '1px' }} />
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '10px' }}>
                 <button className="hover-btn" onClick={() => setShowSettingsModal(false)} style={{ padding: '8px 16px', cursor: 'pointer', border: 'none', borderRadius: '4px', backgroundColor: '#F44336', color: 'white', fontSize: '13px', fontWeight: 'bold' }}>Cancel</button>
                 <button className="hover-btn" onClick={handleSaveSettings} style={{ padding: '8px 16px', backgroundColor: '#4CAF50', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold' }}>Save Changes</button>
@@ -437,10 +446,10 @@ function App() {
           <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.65)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000, padding: '20px' }}>
             <div className="modal-content" style={{ backgroundColor: 'white', padding: '25px', borderRadius: '10px', width: '100%', maxWidth: '850px', maxHeight: '90vh', display: 'flex', flexDirection: 'column', boxShadow: '0 6px 25px rgba(0,0,0,0.25)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                <h3 style={{ margin: 0, color: '#333', fontSize: '18px' }}>Edit Content (বিবরণ সম্পাদনা)</h3>
+                <h3 style={{ margin: 0, color: '#333', fontSize: '18px' }}>Edit Content (à¦¬à¦¿à¦¬à¦°à¦£ à¦¸à¦®à§à¦ªà¦¾à¦¦à¦¨à¦¾)</h3>
                 <span className="word-count-badge">Words: {countWords(editModal.value)}</span>
               </div>
-              <textarea value={editModal.value} onChange={(e) => setEditModal({ ...editModal, value: e.target.value })} style={{ ...largeTextareaStyle, minHeight: '380px', flex: 1 }} placeholder="এখানে বড় বিবরণ বা লিরিক্স লিখুন..." />
+              <textarea value={editModal.value} onChange={(e) => setEditModal({ ...editModal, value: e.target.value })} style={{ ...largeTextareaStyle, minHeight: '380px', flex: 1 }} placeholder="à¦à¦–à¦¾à¦¨à§‡ à¦¬à¦¡à¦¼ à¦¬à¦¿à¦¬à¦°à¦£ à¦¬à¦¾ à¦²à¦¿à¦°à¦¿à¦•à§à¦¸ à¦²à¦¿à¦–à§à¦¨..." />
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
                 <button className="hover-btn" onClick={() => setEditModal({ isOpen: false, collectionName: '', id: '', fieldToUpdate: '', value: '' })} style={{ padding: '8px 18px', cursor: 'pointer', border: 'none', borderRadius: '4px', backgroundColor: '#F44336', color: 'white', fontSize: '13px', fontWeight: 'bold' }}>Cancel</button>
                 <button className="hover-btn" onClick={handleSaveModal} style={{ padding: '8px 18px', backgroundColor: '#4CAF50', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold' }}>Save Changes</button>
@@ -475,7 +484,7 @@ function App() {
             </div>
             <div style={{ overflowX: 'auto', background: '#fff', borderRadius: '8px', border: '1px solid #ddd' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '620px', fontSize: '13px' }}><thead><tr style={{ background: '#eef5f0', textAlign: 'left' }}>{['#', 'Phone / Device', 'Model', 'OS', 'Installed / Updated'].map(title => <th key={title} style={{ padding: '12px', borderBottom: '1px solid #ddd' }}>{title}</th>)}</tr></thead>
-                <tbody>{appInstalls.map((item, index) => <tr key={item.id}><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{index + 1}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.phone || item.deviceName || item.device || item.deviceId || 'Unknown'}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.model || item.deviceModel || 'Unknown'}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.os || item.platform || item.osVersion || 'Unknown'}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.installedAt?.toDate ? item.installedAt.toDate().toLocaleString() : item.installedAt || '—'}</td></tr>)}</tbody>
+                <tbody>{appInstalls.map((item, index) => <tr key={item.id}><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{index + 1}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.phone || item.deviceName || item.device || item.deviceId || 'Unknown'}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.model || item.deviceModel || 'Unknown'}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.os || item.platform || item.osVersion || 'Unknown'}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.installedAt?.toDate ? item.installedAt.toDate().toLocaleString() : item.installedAt || 'â€”'}</td></tr>)}</tbody>
               </table>
               {appInstalls.length === 0 && <p style={{ padding: '20px', color: '#666' }}>No install data found. Save device details in the <code>app_installs</code> collection from the user app.</p>}
             </div>
@@ -489,7 +498,7 @@ function App() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               
               <div className="card-hover" style={{ ...boxStyle, borderTop: '4px solid #673ab7' }}>
-                <h3 style={{marginTop: 0, color: '#673ab7', fontSize: '18px'}}>Add Gazal (গজল)</h3>
+                <h3 style={{marginTop: 0, color: '#673ab7', fontSize: '18px'}}>Add Gazal (à¦—à¦œà¦²)</h3>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
                   <input type="text" value={gazalAuthor} onChange={(e) => setGazalAuthor(e.target.value)} placeholder="Author / Singer Name..." style={inputStyle} />
                   <input type="text" value={gazalTitle} onChange={(e) => setGazalTitle(e.target.value)} placeholder="Gazal Title..." style={inputStyle} />
@@ -499,13 +508,13 @@ function App() {
                   <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#555' }}>Gazal Lyrics:</label>
                   <span className="word-count-badge">Words: {countWords(gazalDesc)}</span>
                 </div>
-                <textarea value={gazalDesc} onChange={(e) => setGazalDesc(e.target.value)} placeholder="সম্পূর্ণ গজলের কথা/লিরিক্স এখানে লিখুন..." style={largeTextareaStyle} />
+                <textarea value={gazalDesc} onChange={(e) => setGazalDesc(e.target.value)} placeholder="à¦¸à¦®à§à¦ªà§‚à¦°à§à¦£ à¦—à¦œà¦²à§‡à¦° à¦•à¦¥à¦¾/à¦²à¦¿à¦°à¦¿à¦•à§à¦¸ à¦à¦–à¦¾à¦¨à§‡ à¦²à¦¿à¦–à§à¦¨..." style={largeTextareaStyle} />
                 <input type="file" accept="image/*" onChange={(e) => setGazalImage(e.target.files[0])} style={{ marginBottom: '12px', fontSize: '13px' }} />
                 <button className="hover-btn" onClick={handleSaveGazal} disabled={gazalUploading} style={{ width: '100%', padding: '12px', backgroundColor: '#673ab7', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '5px', fontWeight: 'bold', fontSize: '14px' }}>{gazalUploading ? "Saving..." : "Save Gazal"}</button>
               </div>
 
               <div className="card-hover" style={{ ...boxStyle, borderTop: '4px solid #e91e63' }}>
-                <h3 style={{marginTop: 0, color: '#e91e63', fontSize: '18px'}}>Add Jiboni (জীবনী)</h3>
+                <h3 style={{marginTop: 0, color: '#e91e63', fontSize: '18px'}}>Add Jiboni (à¦œà§€à¦¬à¦¨à§€)</h3>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
                   <input type="text" value={jiboniAuthor} onChange={(e) => setJiboniAuthor(e.target.value)} placeholder="Buzurg / Wali Name..." style={inputStyle} />
                   <input type="text" value={jiboniTitle} onChange={(e) => setJiboniTitle(e.target.value)} placeholder="Title / Upadhi..." style={inputStyle} />
@@ -515,13 +524,13 @@ function App() {
                   <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#555' }}>Jiboni Details:</label>
                   <span className="word-count-badge">Words: {countWords(jiboniDesc)}</span>
                 </div>
-                <textarea value={jiboniDesc} onChange={(e) => setJiboniDesc(e.target.value)} placeholder="বুজুর্গের বিস্তারিত জীবনী এখানে লিখুন..." style={largeTextareaStyle} />
+                <textarea value={jiboniDesc} onChange={(e) => setJiboniDesc(e.target.value)} placeholder="à¦¬à§à¦œà§à¦°à§à¦—à§‡à¦° à¦¬à¦¿à¦¸à§à¦¤à¦¾à¦°à¦¿à¦¤ à¦œà§€à¦¬à¦¨à§€ à¦à¦–à¦¾à¦¨à§‡ à¦²à¦¿à¦–à§à¦¨..." style={largeTextareaStyle} />
                 <input type="file" accept="image/*" onChange={(e) => setJiboniImage(e.target.files[0])} style={{ marginBottom: '12px', fontSize: '13px' }} />
                 <button className="hover-btn" onClick={handleSaveJiboni} disabled={jiboniUploading} style={{ width: '100%', padding: '12px', backgroundColor: '#e91e63', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '5px', fontWeight: 'bold', fontSize: '14px' }}>{jiboniUploading ? "Saving..." : "Save Jiboni"}</button>
               </div>
 
               <div className="card-hover" style={{ ...boxStyle, borderTop: '4px solid #4CAF50' }}>
-                <h3 style={{marginTop: 0, color: '#4CAF50', fontSize: '18px'}}>Add Quote (বাণী / নসীহত)</h3>
+                <h3 style={{marginTop: 0, color: '#4CAF50', fontSize: '18px'}}>Add Quote (à¦¬à¦¾à¦£à§€ / à¦¨à¦¸à§€à¦¹à¦¤)</h3>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
                   <input type="text" value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Author / Buzurg Name..." style={inputStyle} />
                   <input type="text" value={quoteTitle} onChange={(e) => setQuoteTitle(e.target.value)} placeholder="Title / Upodesh..." style={inputStyle} />
@@ -531,46 +540,46 @@ function App() {
                   <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#555' }}>Quote / Bani Details:</label>
                   <span className="word-count-badge">Words: {countWords(quote)}</span>
                 </div>
-                <textarea value={quote} onChange={(e) => setQuote(e.target.value)} placeholder="বাণী বা উপদেশ বিস্তারিত লিখুন..." style={{ ...largeTextareaStyle, minHeight: '220px' }} />
+                <textarea value={quote} onChange={(e) => setQuote(e.target.value)} placeholder="à¦¬à¦¾à¦£à§€ à¦¬à¦¾ à¦‰à¦ªà¦¦à§‡à¦¶ à¦¬à¦¿à¦¸à§à¦¤à¦¾à¦°à¦¿à¦¤ à¦²à¦¿à¦–à§à¦¨..." style={{ ...largeTextareaStyle, minHeight: '220px' }} />
                 <input type="file" accept="image/*" onChange={(e) => setQuoteImage(e.target.files[0])} style={{ marginBottom: '12px', fontSize: '13px' }} />
                 <button className="hover-btn" onClick={handleSaveQuote} disabled={quoteUploading} style={{ width: '100%', padding: '12px', backgroundColor: '#4CAF50', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '5px', fontWeight: 'bold', fontSize: '14px' }}>{quoteUploading ? "Saving..." : "Save Quote"}</button>
               </div>
 
               {/* NAMAZ SHIKSHA ADD BOX */}
               <div className="card-hover" style={{ ...boxStyle, borderTop: '4px solid #009688' }}>
-                <h3 style={{marginTop: 0, color: '#009688', fontSize: '18px'}}>Add Namaz Shiksha (নামাজ শিক্ষা)</h3>
+                <h3 style={{marginTop: 0, color: '#009688', fontSize: '18px'}}>Add Namaz Shiksha (à¦¨à¦¾à¦®à¦¾à¦œ à¦¶à¦¿à¦•à§à¦·à¦¾)</h3>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
-                  <input type="text" value={namazTitle} onChange={(e) => setNamazTitle(e.target.value)} placeholder="Chapter Title (e.g. অজু ও পবিত্রতা)..." style={inputStyle} />
+                  <input type="text" value={namazTitle} onChange={(e) => setNamazTitle(e.target.value)} placeholder="Chapter Title (e.g. à¦…à¦œà§ à¦“ à¦ªà¦¬à¦¿à¦¤à§à¦°à¦¤à¦¾)..." style={inputStyle} />
                   <input type="number" value={namazOrder} onChange={(e) => setNamazOrder(e.target.value)} placeholder="Serial Order (e.g. 1)..." style={inputStyle} />
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#555' }}>Namaz Shiksha Details:</label>
                   <span className="word-count-badge">Words: {countWords(namazDesc)}</span>
                 </div>
-                <textarea value={namazDesc} onChange={(e) => setNamazDesc(e.target.value)} placeholder="নামাজ শিক্ষার নিয়মাবলী বিস্তারিত এখানে লিখুন..." style={largeTextareaStyle} />
+                <textarea value={namazDesc} onChange={(e) => setNamazDesc(e.target.value)} placeholder="à¦¨à¦¾à¦®à¦¾à¦œ à¦¶à¦¿à¦•à§à¦·à¦¾à¦° à¦¨à¦¿à§Ÿà¦®à¦¾à¦¬à¦²à§€ à¦¬à¦¿à¦¸à§à¦¤à¦¾à¦°à¦¿à¦¤ à¦à¦–à¦¾à¦¨à§‡ à¦²à¦¿à¦–à§à¦¨..." style={largeTextareaStyle} />
                 <input type="file" accept="image/*" onChange={(e) => setNamazImage(e.target.files[0])} style={{ marginBottom: '12px', fontSize: '13px' }} />
                 <button className="hover-btn" onClick={handleSavenamaz_shiksha} disabled={namazUploading} style={{ width: '100%', padding: '12px', backgroundColor: '#009688', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '5px', fontWeight: 'bold', fontSize: '14px' }}>{namazUploading ? "Saving..." : "Save Namaz Shiksha"}</button>
               </div>
 
               {/* ABOUT ADD BOX */}
               <div className="card-hover" style={{ ...boxStyle, borderTop: '4px solid #3f51b5' }}>
-                <h3 style={{marginTop: 0, color: '#3f51b5', fontSize: '18px'}}>Add About Info (আমাদের সম্পর্কে / দরবার শরীফ)</h3>
+                <h3 style={{marginTop: 0, color: '#3f51b5', fontSize: '18px'}}>Add About Info (à¦†à¦®à¦¾à¦¦à§‡à¦° à¦¸à¦®à§à¦ªà¦°à§à¦•à§‡ / à¦¦à¦°à¦¬à¦¾à¦° à¦¶à¦°à§€à¦«)</h3>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
-                  <input type="text" value={aboutTitle} onChange={(e) => setAboutTitle(e.target.value)} placeholder="Title (e.g. পরিচিতি বা ইতিহাস)..." style={inputStyle} />
+                  <input type="text" value={aboutTitle} onChange={(e) => setAboutTitle(e.target.value)} placeholder="Title (e.g. à¦ªà¦°à¦¿à¦šà¦¿à¦¤à¦¿ à¦¬à¦¾ à¦‡à¦¤à¦¿à¦¹à¦¾à¦¸)..." style={inputStyle} />
                   <input type="number" value={aboutOrder} onChange={(e) => setAboutOrder(e.target.value)} placeholder="Serial Order (e.g. 1)..." style={inputStyle} />
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <label style={{ fontSize: '12px', fontWeight: 'bold', color: '#555' }}>About Details:</label>
                   <span className="word-count-badge">Words: {countWords(aboutDesc)}</span>
                 </div>
-                <textarea value={aboutDesc} onChange={(e) => setAboutDesc(e.target.value)} placeholder="দরবার শরীফের ইতিহাস বা বিবরণ এখানে লিখুন..." style={largeTextareaStyle} />
+                <textarea value={aboutDesc} onChange={(e) => setAboutDesc(e.target.value)} placeholder="à¦¦à¦°à¦¬à¦¾à¦° à¦¶à¦°à§€à¦«à§‡à¦° à¦‡à¦¤à¦¿à¦¹à¦¾à¦¸ à¦¬à¦¾ à¦¬à¦¿à¦¬à¦°à¦£ à¦à¦–à¦¾à¦¨à§‡ à¦²à¦¿à¦–à§à¦¨..." style={largeTextareaStyle} />
                 <input type="file" accept="image/*" onChange={(e) => setAboutImage(e.target.files[0])} style={{ marginBottom: '12px', fontSize: '13px' }} />
                 <button className="hover-btn" onClick={handleSaveAbout} disabled={aboutUploading} style={{ width: '100%', padding: '12px', backgroundColor: '#3f51b5', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '5px', fontWeight: 'bold', fontSize: '14px' }}>{aboutUploading ? "Saving..." : "Save About Info"}</button>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '15px' }}>
                 <div className="card-hover" style={{ ...boxStyle, border: '2px solid #00BCD4', backgroundColor: '#E0F7FA' }}>
-                  <h3 style={{marginTop: 0, color: '#0097A7', fontSize: '16px'}}>🔔 Send Push Notification</h3>
+                  <h3 style={{marginTop: 0, color: '#0097A7', fontSize: '16px'}}>ðŸ”” Send Push Notification</h3>
                   <input type="text" value={notifyTitle} onChange={(e) => setNotifyTitle(e.target.value)} placeholder="Notification Title..." style={inputStyle} />
                   <textarea value={notifyBody} onChange={(e) => setNotifyBody(e.target.value)} placeholder="Notification Message..." style={{ ...inputStyle, minHeight: '80px' }} />
                   <button className="hover-btn" onClick={handleSendNotification} disabled={isSendingNotify} style={{ width: '100%', padding: '10px', backgroundColor: '#0097A7', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '4px', fontWeight: 'bold', fontSize: '13px' }}>
@@ -597,7 +606,7 @@ function App() {
                   <button className="hover-btn" onClick={handleSaveContact} disabled={contactUploading} style={{ width: '100%', padding: '10px', backgroundColor: '#2196F3', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '4px', fontWeight: 'bold', fontSize: '13px' }}>{contactUploading ? "Saving..." : "Save Contact"}</button>
                 </div>
                 <div className="card-hover" style={boxStyle}>
-                  <h3 style={{marginTop: 0, color: '#9c27b0', fontSize: '16px'}}>Add Notice (বিজ্ঞপ্তি)</h3>
+                  <h3 style={{marginTop: 0, color: '#9c27b0', fontSize: '16px'}}>Add Notice (à¦¬à¦¿à¦œà§à¦žà¦ªà§à¦¤à¦¿)</h3>
                   <input type="text" value={noticeTitle} onChange={(e) => setNoticeTitle(e.target.value)} placeholder="Notice Title..." style={inputStyle} />
                   <textarea value={noticeDesc} onChange={(e) => setNoticeDesc(e.target.value)} placeholder="Notice details..." style={{ ...inputStyle, minHeight: '80px' }} />
                   <input type="file" accept="image/*" onChange={(e) => setNoticeImage(e.target.files[0])} style={{ marginBottom: '10px', fontSize: '12px' }} />
@@ -637,7 +646,7 @@ function App() {
                   </div>
                 </div>
               ))}
-              {displayGazals.length === 0 && <p style={{fontSize: '14px'}}>কোনো গজল নেই।</p>}
+              {displayGazals.length === 0 && <p style={{fontSize: '14px'}}>à¦•à§‹à¦¨à§‹ à¦—à¦œà¦² à¦¨à§‡à¦‡à¥¤</p>}
             </div>
           </div>
         )}
@@ -670,7 +679,7 @@ function App() {
                   </div>
                 </div>
               ))}
-              {displayJiboni.length === 0 && <p style={{fontSize: '14px'}}>কোনো জীবনী নেই।</p>}
+              {displayJiboni.length === 0 && <p style={{fontSize: '14px'}}>à¦•à§‹à¦¨à§‹ à¦œà§€à¦¬à¦¨à§€ à¦¨à§‡à¦‡à¥¤</p>}
             </div>
           </div>
         )}
@@ -686,7 +695,7 @@ function App() {
                     {item.imageUrl && <img src={item.imageUrl} alt="" style={{ width: '50px', height: '50px', borderRadius: '50%', objectFit: 'cover' }} />}
                     <div style={{ flex: 1 }}>
                       <strong style={{ fontSize: '14px' }}>[Serial: {item.order || 0}] {item.authorName}</strong> <br/>
-                      <span style={{ color: '#0f562a', fontSize: '12px', fontWeight: 'bold' }}>({item.title || "উপদেশ"})</span>
+                      <span style={{ color: '#0f562a', fontSize: '12px', fontWeight: 'bold' }}>({item.title || "à¦‰à¦ªà¦¦à§‡à¦¶"})</span>
                       <p style={{ margin: '4px 0 0 0', fontSize: '12px', maxHeight: '70px', overflow: 'hidden', color: '#555', fontStyle: 'italic', whiteSpace: 'pre-line' }}>"{item.bani}"</p>
                     </div>
                   </div>
@@ -703,7 +712,7 @@ function App() {
                   </div>
                 </div>
               ))}
-              {displayQuotes.length === 0 && <p style={{fontSize: '14px'}}>কোনো কোটস নেই।</p>}
+              {displayQuotes.length === 0 && <p style={{fontSize: '14px'}}>à¦•à§‹à¦¨à§‹ à¦•à§‹à¦Ÿà¦¸ à¦¨à§‡à¦‡à¥¤</p>}
             </div>
           </div>
         )}
@@ -734,7 +743,7 @@ function App() {
                   </div>
                 </div>
               ))}
-              {namaz_shikshaList.length === 0 && <p style={{fontSize: '14px'}}>কোনো নামাজ শিক্ষার তথ্য নেই।</p>}
+              {namaz_shikshaList.length === 0 && <p style={{fontSize: '14px'}}>à¦•à§‹à¦¨à§‹ à¦¨à¦¾à¦®à¦¾à¦œ à¦¶à¦¿à¦•à§à¦·à¦¾à¦° à¦¤à¦¥à§à¦¯ à¦¨à§‡à¦‡à¥¤</p>}
             </div>
           </div>
         )}
@@ -765,7 +774,7 @@ function App() {
                   </div>
                 </div>
               ))}
-              {aboutList.length === 0 && <p style={{fontSize: '14px'}}>কোনো About তথ্য নেই।</p>}
+              {aboutList.length === 0 && <p style={{fontSize: '14px'}}>à¦•à§‹à¦¨à§‹ About à¦¤à¦¥à§à¦¯ à¦¨à§‡à¦‡à¥¤</p>}
             </div>
           </div>
         )}
@@ -777,14 +786,14 @@ function App() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '15px' }}>
               {displayPdfs.map((item) => (
                 <div key={item.id} className="card-hover" style={boxStyle}>
-                  <div style={{ marginBottom: '8px', fontSize: '14px' }}><strong>📚 {item.title}</strong></div>
+                  <div style={{ marginBottom: '8px', fontSize: '14px' }}><strong>ðŸ“š {item.title}</strong></div>
                   <div style={{ marginTop: '15px', display: 'flex', gap: '8px' }}>
                     <button className="hover-btn" onClick={() => handleEdit("pdfs", item.id, "title", item.title)} style={{ ...btnStyle, backgroundColor: '#03A9F4', flex: 1, margin: 0, padding: '8px' }}>Edit Title</button>
                     <button className="hover-btn" onClick={() => handleDelete("pdfs", item.id)} style={{ ...btnStyle, backgroundColor: '#F44336', flex: 1, margin: 0, padding: '8px' }}>Delete</button>
                   </div>
                 </div>
               ))}
-              {displayPdfs.length === 0 && <p style={{fontSize: '14px'}}>কোনো পিডিএফ নেই।</p>}
+              {displayPdfs.length === 0 && <p style={{fontSize: '14px'}}>à¦•à§‹à¦¨à§‹ à¦ªà¦¿à¦¡à¦¿à¦à¦« à¦¨à§‡à¦‡à¥¤</p>}
             </div>
           </div>
         )}
@@ -800,7 +809,7 @@ function App() {
                     {item.imageUrl && <img src={item.imageUrl} alt="" style={{ width: '45px', height: '45px', borderRadius: '50%', objectFit: 'cover' }} />}
                     <div>
                       <strong style={{ fontSize: '14px' }}>{item.name}</strong>
-                      <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#555' }}>📞 {item.phone}</p>
+                      <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#555' }}>ðŸ“ž {item.phone}</p>
                     </div>
                   </div>
                   <div style={{ padding: '6px', backgroundColor: '#f9f9f9', border: '1px dashed #ccc', fontSize: '11px', borderRadius: '4px' }}>
@@ -814,7 +823,7 @@ function App() {
                   </div>
                 </div>
               ))}
-              {contactsList.length === 0 && <p style={{fontSize: '14px'}}>কোনো কন্টাক্ট নেই।</p>}
+              {contactsList.length === 0 && <p style={{fontSize: '14px'}}>à¦•à§‹à¦¨à§‹ à¦•à¦¨à§à¦Ÿà¦¾à¦•à§à¦Ÿ à¦¨à§‡à¦‡à¥¤</p>}
             </div>
           </div>
         )}
@@ -829,7 +838,7 @@ function App() {
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', marginBottom: '12px' }}>
                     {item.imageUrl && <img src={item.imageUrl} alt="" style={{ width: '50px', height: '50px', borderRadius: '6px', objectFit: 'cover' }} />}
                     <div style={{ flex: 1 }}>
-                      <strong style={{ fontSize: '14px' }}>📌 {item.title}</strong>
+                      <strong style={{ fontSize: '14px' }}>ðŸ“Œ {item.title}</strong>
                       <p style={{ margin: '4px 0 0 0', fontSize: '12px', maxHeight: '60px', overflow: 'hidden', color: '#555', whiteSpace: 'pre-line' }}>{item.description}</p>
                     </div>
                   </div>
@@ -844,7 +853,7 @@ function App() {
                   </div>
                 </div>
               ))}
-              {noticesList.length === 0 && <p style={{fontSize: '14px'}}>কোনো বিজ্ঞপ্তি নেই।</p>}
+              {noticesList.length === 0 && <p style={{fontSize: '14px'}}>à¦•à§‹à¦¨à§‹ à¦¬à¦¿à¦œà§à¦žà¦ªà§à¦¤à¦¿ à¦¨à§‡à¦‡à¥¤</p>}
             </div>
           </div>
         )}
@@ -855,3 +864,4 @@ function App() {
 }
 
 export default App;
+
