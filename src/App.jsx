@@ -112,7 +112,7 @@ function App() {
       fetched.sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
       setAboutList(fetched); setStats(prev => ({ ...prev, about: snapshot.size }));
     });
-    const unsubTokens = onSnapshot(collection(db, "push_tokens"), (snapshot) => {
+    const unsubTokens = onSnapshot(collection(db, "notification_tokens"), (snapshot) => {
       setPushTokens(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     });
     const unsubInstalls = onSnapshot(collection(db, "app_installs"), (snapshot) => setAppInstalls(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))));
