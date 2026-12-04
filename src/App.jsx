@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { db } from './firebase';
-import { collection, addDoc, doc, deleteDoc, updateDoc, onSnapshot } from 'firebase/firestore';
+import { collection, addDoc, doc, deleteDoc, updateDoc, setDoc, onSnapshot } from 'firebase/firestore';
 import Login from './Login'; // লগইন পেজ ইমপোর্ট করা হলো
 
 function App() {
@@ -53,6 +53,8 @@ function App() {
   const [notifyTitle, setNotifyTitle] = useState('');
   const [notifyBody, setNotifyBody] = useState('');
   const [isSendingNotify, setIsSendingNotify] = useState(false);
+  const [bannerMessage, setBannerMessage] = useState('');
+  const [bannerActive, setBannerActive] = useState(true);
 
   const CLOUD_NAME = "ydypoxjj";
   const UPLOAD_PRESET = "App_database";
@@ -155,6 +157,14 @@ function App() {
       alert("সবার কাছে নোটিফিকেশন পাঠানো হয়েছে!"); setNotifyTitle(''); setNotifyBody('');
     } catch (error) { alert("নোটিফিকেশন পাঠাতে সমস্যা হয়েছে।"); }
     setIsSendingNotify(false);
+  };
+
+  const handleSaveBanner = async () => {
+    if (!bannerMessage.trim()) { alert("Banner message লিখুন!"); return; }
+    try {
+      await setDoc(doc(db, "app_banner", "active"), { message: bannerMessage.trim(), active: bannerActive, updatedAt: new Date() }, { merge: true });
+      alert("Banner saved successfully!");
+    } catch (error) { alert("Banner save করতে সমস্যা হয়েছে।"); }
   };
 
   const uploadToCloudinaryWithProgress = (file, onProgress, resourceType = "auto") => {
@@ -636,6 +646,12 @@ function App() {
                   <button className="hover-btn" onClick={handleSendNotification} disabled={isSendingNotify} style={{ width: '100%', padding: '10px', backgroundColor: '#0097A7', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '4px', fontWeight: 'bold', fontSize: '13px' }}>
                     {isSendingNotify ? "Sending..." : "Send Notification"}
                   </button>
+                </div>
+                <div className="card-hover" style={{ ...boxStyle, border: '2px solid #D4AF37', backgroundColor: '#FFF8E1' }}>
+                  <h3 style={{ marginTop: 0, color: '#8A6500', fontSize: '16px' }}>📢 App Banner</h3>
+                  <textarea value={bannerMessage} onChange={(e) => setBannerMessage(e.target.value)} placeholder="Banner message..." style={{ ...inputStyle, minHeight: '80px' }} />
+                  <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px', marginBottom: '10px' }}><input type="checkbox" checked={bannerActive} onChange={(e) => setBannerActive(e.target.checked)} /> Show banner in app</label>
+                  <button className="hover-btn" onClick={handleSaveBanner} style={{ width: '100%', padding: '10px', backgroundColor: '#B8860B', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '4px', fontWeight: 'bold', fontSize: '13px' }}>Save Banner</button>
                 </div>
                 <div className="card-hover" style={boxStyle}>
                   <h3 style={{marginTop: 0, color: '#ff5722', fontSize: '16px'}}>Upload PDF</h3>
