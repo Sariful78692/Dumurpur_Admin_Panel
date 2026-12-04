@@ -193,8 +193,12 @@ function App() {
       const response = await new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest(); xhrRef.current = xhr;
         xhr.open("POST", endpoint, true);
+        xhr.timeout = 120000;
         xhr.setRequestHeader("X-Unique-Upload-Id", uploadId);
         xhr.setRequestHeader("Content-Range", `bytes ${start}-${end}/${file.size}`);
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable) onProgress(Math.round(((start + event.loaded) * 100) / file.size));
+        };
         xhr.onload = () => {
           if (xhr.status >= 200 && xhr.status < 300) {
             try { resolve(JSON.parse(xhr.responseText)); } catch { reject(new Error("Invalid upload response")); }
@@ -205,6 +209,7 @@ function App() {
           }
         };
         xhr.onerror = () => reject(new Error("Network error"));
+        xhr.ontimeout = () => reject(new Error("Upload timed out. Please try again."));
         xhr.onabort = () => reject(new Error("Upload cancelled"));
         xhr.send(formData);
       });
