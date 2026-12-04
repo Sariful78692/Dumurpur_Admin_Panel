@@ -133,10 +133,15 @@ function App() {
 
   const handleSendNotification = async () => {
     if (!notifyTitle || !notifyBody) { alert("নোটিফিকেশনের শিরোনাম ও মেসেজ লিখুন!"); return; }
-    if (pushTokens.length === 0) { alert("এখনো কোনো ইউজার অ্যাপটি ইন্সটল করেনি!"); return; }
+    const notificationTokens = Array.from(new Set(
+      [...pushTokens, ...appInstalls]
+        .map(item => typeof item === 'string' ? item : (item.token || item.pushToken || item.expoPushToken))
+        .filter(token => typeof token === 'string' && token.trim())
+    ));
+    if (notificationTokens.length === 0) { alert("কোনো registered push token পাওয়া যায়নি। App-টি একবার খুলে notification permission দিন।"); return; }
     setIsSendingNotify(true);
     try {
-      const messages = pushTokens.map(item => ({ to: item.token || item, sound: 'default', title: notifyTitle.trim(), body: notifyBody.trim() }));
+      const messages = notificationTokens.map(token => ({ to: token, sound: 'default', title: notifyTitle.trim(), body: notifyBody.trim() }));
       const chunks = [];
       for (let i = 0; i < messages.length; i += 100) chunks.push(messages.slice(i, i + 100));
       const responses = await Promise.all(chunks.map(chunk => fetch('https://exp.host/--/api/v2/push/send', {
