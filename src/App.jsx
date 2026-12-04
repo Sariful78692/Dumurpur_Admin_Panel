@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { db } from './firebase';
+import { db, storage } from './firebase';
 import { collection, addDoc, doc, deleteDoc, updateDoc, onSnapshot } from 'firebase/firestore';
+import { ref as storageRef, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
 import Login from './Login'; // লগইন পেজ ইমপোর্ট করা হলো
 
 function App() {
@@ -248,7 +249,13 @@ function App() {
       if (pdfFile.size > 100 * 1024 * 1024) { alert("PDF must be smaller than 100 MB."); return; }
       setUploading(true); setUploadProgress(0);
       try {
-        const pdfUrl = await uploadToCloudinaryWithProgress(pdfFile, (progress) => { setUploadProgress(progress); }, "raw");
+        const pdfStorageRef = storageRef(storage, `pdfs/${Date.now()}-${pdfFile.name}`);
+        const uploadTask = uploadBytesResumable(pdfStorageRef, pdfFile, { contentType: "application/pdf" });
+        const pdfUrl = await new Promise((resolve, reject) => {
+          uploadTask.on("state_changed", (snapshot) => {
+            setUploadProgress(Math.round((snapshot.bytesTransferred * 100) / snapshot.totalBytes));
+          }, reject, async () => resolve(await getDownloadURL(uploadTask.snapshot.ref)));
+        });
         await addDoc(collection(db, "pdfs"), { title: pdfTitle, url: pdfUrl, dateAdded: new Date() });
         alert("পিডিএফ আপলোড হয়েছে!"); setPdfTitle(''); setPdfFile(null); setUploading(false); setUploadProgress(0);
       } catch (error) { if (error.message !== "Upload cancelled") alert(`PDF upload failed: ${error.message}`); setUploading(false); setUploadProgress(0); }
