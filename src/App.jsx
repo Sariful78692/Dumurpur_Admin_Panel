@@ -293,10 +293,10 @@ function App() {
     if (pdfTitle !== "" && pdfFile !== null) {
       const isPdf = pdfFile.type === "application/pdf" || pdfFile.name.toLowerCase().endsWith(".pdf");
       if (!isPdf) { alert("Only PDF files are allowed."); return; }
-      if (pdfFile.size > 100 * 1024 * 1024) { alert("PDF must be smaller than 100 MB."); return; }
+      if (pdfFile.size > 10 * 1024 * 1024) { alert("PDF must be smaller than 10 MB."); return; }
       setUploading(true); setUploadProgress(0);
       try {
-        const pdfUrl = await uploadPDFInChunks(pdfFile, (progress) => { setUploadProgress(progress); });
+        const pdfUrl = await uploadToCloudinaryWithProgress(pdfFile, (progress) => { setUploadProgress(progress); }, "image");
         await addDoc(collection(db, "pdfs"), { title: pdfTitle, url: pdfUrl, dateAdded: new Date() });
         alert("পিডিএফ আপলোড হয়েছে!"); setPdfTitle(''); setPdfFile(null); setUploading(false); setUploadProgress(0);
       } catch (error) { if (error.message !== "Upload cancelled") alert(`PDF upload failed: ${error.message}`); setUploading(false); setUploadProgress(0); }
