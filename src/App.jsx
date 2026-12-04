@@ -152,13 +152,22 @@ function App() {
     setIsSendingNotify(false);
   };
 
-  const uploadToCloudinaryWithProgress = (file, onProgress) => {
+  const uploadToCloudinaryWithProgress = (file, onProgress, resourceType = "auto") => {
     return new Promise((resolve, reject) => {
-      const formData = new FormData(); formData.append("file", file); formData.append("upload_preset", UPLOAD_PRESET); formData.append("resource_type", "auto");
+      const formData = new FormData(); formData.append("file", file); formData.append("upload_preset", UPLOAD_PRESET);
       const xhr = new XMLHttpRequest(); xhrRef.current = xhr;
-      xhr.open("POST", `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`, true);
+      xhr.open("POST", `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${resourceType}/upload`, true);
       xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.round((e.loaded * 100) / e.total)); };
-      xhr.onload = () => { if (xhr.status === 200) resolve(JSON.parse(xhr.responseText).secure_url); else reject(new Error("Upload failed")); };
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try { resolve(JSON.parse(xhr.responseText).secure_url); }
+          catch { reject(new Error("Invalid upload response")); }
+        } else {
+          let message = `Upload failed (${xhr.status})`;
+          try { message = JSON.parse(xhr.responseText)?.error?.message || message; } catch { /* keep status */ }
+          reject(new Error(message));
+        }
+      };
       xhr.onerror = () => reject(new Error("Network error")); xhr.onabort = () => reject(new Error("Upload cancelled"));
       xhr.send(formData);
     });
@@ -234,12 +243,15 @@ function App() {
 
   const handleUploadPDF = async () => {
     if (pdfTitle !== "" && pdfFile !== null) {
+      const isPdf = pdfFile.type === "application/pdf" || pdfFile.name.toLowerCase().endsWith(".pdf");
+      if (!isPdf) { alert("Only PDF files are allowed."); return; }
+      if (pdfFile.size > 100 * 1024 * 1024) { alert("PDF must be smaller than 100 MB."); return; }
       setUploading(true); setUploadProgress(0);
       try {
-        const pdfUrl = await uploadToCloudinaryWithProgress(pdfFile, (progress) => { setUploadProgress(progress); });
+        const pdfUrl = await uploadToCloudinaryWithProgress(pdfFile, (progress) => { setUploadProgress(progress); }, "raw");
         await addDoc(collection(db, "pdfs"), { title: pdfTitle, url: pdfUrl, dateAdded: new Date() });
         alert("পিডিএফ আপলোড হয়েছে!"); setPdfTitle(''); setPdfFile(null); setUploading(false); setUploadProgress(0);
-      } catch (error) { if (error.message !== "Upload cancelled") alert("পিডিএফ আপলোডে সমস্যা হয়েছে।"); setUploading(false); setUploadProgress(0); }
+      } catch (error) { if (error.message !== "Upload cancelled") alert(`PDF upload failed: ${error.message}`); setUploading(false); setUploadProgress(0); }
     } else alert("নাম এবং ফাইল সিলেক্ট করুন!");
   };
 
