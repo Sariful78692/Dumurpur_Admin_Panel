@@ -640,7 +640,16 @@ function App() {
                 <div className="card-hover" style={boxStyle}>
                   <h3 style={{marginTop: 0, color: '#ff5722', fontSize: '16px'}}>Upload PDF</h3>
                   <input type="text" value={pdfTitle} onChange={(e) => setPdfTitle(e.target.value)} placeholder="File name..." style={inputStyle} />
-                  <input type="file" accept="application/pdf" onChange={(e) => setPdfFile(e.target.files[0])} style={{ marginBottom: '15px', fontSize: '12px' }} />
+                  <input type="file" accept="application/pdf" onChange={(e) => {
+                    const selectedFile = e.target.files[0];
+                    if (selectedFile && selectedFile.size > 10 * 1024 * 1024) {
+                      alert("PDF must be smaller than 10 MB.");
+                      e.target.value = "";
+                      setPdfFile(null);
+                      return;
+                    }
+                    setPdfFile(selectedFile || null);
+                  }} style={{ marginBottom: '15px', fontSize: '12px' }} />
                   <div style={{ display: 'flex', gap: '5px' }}>
                     <div style={{ position: 'relative', flex: 1, height: '35px', backgroundColor: '#ddd', borderRadius: '4px', overflow: 'hidden' }}>
                       {uploading && <div style={{ position: 'absolute', top: 0, left: 0, height: '100%', width: `${uploadProgress}%`, backgroundColor: '#4CAF50', transition: 'width 0.2s ease' }} />}
