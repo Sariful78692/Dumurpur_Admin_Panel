@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { db } from './firebase';
+import logo from './assets/Dumurpur_logo-square.png';
 import { collection, addDoc, doc, deleteDoc, updateDoc, setDoc, onSnapshot } from 'firebase/firestore';
 import Login from './Login'; // লগইন পেজ ইমপোর্ট করা হলো
 
@@ -407,6 +408,11 @@ function App() {
   const displayJiboni = selectedFilter ? jiboniList.filter(item => item.authorName?.trim() === selectedFilter) : jiboniList;
   const displayQuotes = selectedFilter ? quotesList.filter(item => item.authorName?.trim() === selectedFilter) : quotesList;
   const displayPdfs = selectedFilter ? pdfsList.filter(item => item.title?.trim() === selectedFilter) : pdfsList;
+  const mobileAppInstalls = appInstalls.filter(item => {
+    const platform = String(item.platform || item.device || '').toLowerCase();
+    const os = String(item.os || item.osVersion || '').toLowerCase();
+    return !platform.includes('web browser') && !platform.includes('browser') && !os.includes('win32');
+  });
 
   const boxStyle = { padding: '20px', border: '1px solid #ddd', borderRadius: '8px', marginBottom: '15px', backgroundColor: '#fff' };
   const btnStyle = { padding: '6px 12px', marginLeft: '5px', marginTop: '5px', cursor: 'pointer', border: 'none', borderRadius: '4px', color: 'white', fontSize: '12px' };
@@ -431,7 +437,10 @@ function App() {
       {isMobile && isSidebarOpen && <div onClick={() => setIsSidebarOpen(false)} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 999 }}></div>}
       
       <div className={`sidebar-wrapper ${isSidebarOpen ? 'sidebar-open' : 'sidebar-closed'}`}>
-        <h3 style={{ textAlign: 'center', padding: '18px 15px', margin: 0, backgroundColor: 'rgba(0,0,0,0.15)', borderBottom: '1px solid rgba(255,255,255,0.1)', fontSize: '17px' }}>Admin Panel</h3>
+        <div style={{ textAlign: 'center', padding: '14px 15px', backgroundColor: 'rgba(0,0,0,0.15)', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+          <img src={logo} alt="Dumurpur Logo" style={{ width: '58px', height: '58px', borderRadius: '50%', objectFit: 'contain', border: '2px solid #f9bf3a', padding: '2px', display: 'block', margin: '0 auto 8px' }} />
+          <h3 style={{ margin: 0, fontSize: '17px' }}>Admin Panel</h3>
+        </div>
         <div style={{ flex: 1, overflowY: 'auto', padding: '10px 10px' }}>
           {menuItems.map(item => (
             <div key={item.id} style={{ marginBottom: '4px' }}>
@@ -540,14 +549,14 @@ function App() {
           <div>
             <h2 style={{ color: '#0f562a', marginTop: 0, borderBottom: '2px solid #0f562a', paddingBottom: '10px', fontSize: '20px' }}>App Install Analytics</h2>
             <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap', marginBottom: '20px' }}>
-              <div style={{ flex: '1 1 180px', background: '#0f562a', color: '#fff', padding: '18px', borderRadius: '10px' }}><div>Total install records</div><strong style={{ fontSize: '30px' }}>{appInstalls.length}</strong></div>
-              <div style={{ flex: '1 1 180px', background: '#2196F3', color: '#fff', padding: '18px', borderRadius: '10px' }}><div>Registered devices</div><strong style={{ fontSize: '30px' }}>{new Set(appInstalls.map(item => item.deviceId || item.installId || item.token || item.id)).size}</strong></div>
+              <div style={{ flex: '1 1 180px', background: '#0f562a', color: '#fff', padding: '18px', borderRadius: '10px' }}><div>Total install records</div><strong style={{ fontSize: '30px' }}>{mobileAppInstalls.length}</strong></div>
+              <div style={{ flex: '1 1 180px', background: '#2196F3', color: '#fff', padding: '18px', borderRadius: '10px' }}><div>Registered devices</div><strong style={{ fontSize: '30px' }}>{new Set(mobileAppInstalls.map(item => item.deviceId || item.installId || item.token || item.id)).size}</strong></div>
             </div>
             <div style={{ overflowX: 'auto', background: '#fff', borderRadius: '8px', border: '1px solid #ddd' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '620px', fontSize: '13px' }}><thead><tr style={{ background: '#eef5f0', textAlign: 'left' }}>{['#', 'Phone / Device', 'Model', 'OS', 'Installed / Updated'].map(title => <th key={title} style={{ padding: '12px', borderBottom: '1px solid #ddd' }}>{title}</th>)}</tr></thead>
-                <tbody>{appInstalls.map((item, index) => <tr key={item.id}><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{index + 1}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.phone || item.deviceName || item.device || item.deviceId || 'Unknown'}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.model || item.deviceModel || 'Unknown'}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.os || item.platform || item.osVersion || 'Unknown'}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.installedAt?.toDate ? item.installedAt.toDate().toLocaleString() : item.installedAt || '—'}</td></tr>)}</tbody>
+                <tbody>{mobileAppInstalls.map((item, index) => <tr key={item.id}><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{index + 1}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.phone || item.deviceName || item.device || item.deviceId || 'Unknown'}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.model || item.deviceModel || 'Unknown'}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.os || item.platform || item.osVersion || 'Unknown'}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.installedAt?.toDate ? item.installedAt.toDate().toLocaleString() : item.installedAt || '—'}</td></tr>)}</tbody>
               </table>
-              {appInstalls.length === 0 && <p style={{ padding: '20px', color: '#666' }}>No install data found. Save device details in the <code>app_installs</code> collection from the user app.</p>}
+              {mobileAppInstalls.length === 0 && <p style={{ padding: '20px', color: '#666' }}>No mobile app install data found.</p>}
             </div>
           </div>
         )}
