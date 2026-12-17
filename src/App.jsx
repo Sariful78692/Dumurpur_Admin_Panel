@@ -412,7 +412,21 @@ function App() {
     const platform = String(item.platform || item.device || '').toLowerCase();
     const os = String(item.os || item.osVersion || '').toLowerCase();
     return !platform.includes('web browser') && !platform.includes('browser') && !os.includes('win32');
-  });
+  }).reduce((unique, item) => {
+    const deviceKey = item.deviceId || item.installId || item.deviceIdentifier || item.token || item.id;
+    const existingIndex = unique.findIndex(existing => {
+      const existingKey = existing.deviceId || existing.installId || existing.deviceIdentifier || existing.token || existing.id;
+      return existingKey === deviceKey;
+    });
+
+    if (existingIndex === -1) unique.push(item);
+    else {
+      const currentDate = item.installedAt?.toDate ? item.installedAt.toDate().getTime() : new Date(item.installedAt || 0).getTime();
+      const existingDate = unique[existingIndex].installedAt?.toDate ? unique[existingIndex].installedAt.toDate().getTime() : new Date(unique[existingIndex].installedAt || 0).getTime();
+      if (currentDate > existingDate) unique[existingIndex] = item;
+    }
+    return unique;
+  }, []);
 
   const boxStyle = { padding: '20px', border: '1px solid #ddd', borderRadius: '8px', marginBottom: '15px', backgroundColor: '#fff' };
   const btnStyle = { padding: '6px 12px', marginLeft: '5px', marginTop: '5px', cursor: 'pointer', border: 'none', borderRadius: '4px', color: 'white', fontSize: '12px' };
