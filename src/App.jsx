@@ -119,7 +119,14 @@ function App() {
       setPushTokens(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     });
     const unsubInstalls = onSnapshot(collection(db, "app_installs"), (snapshot) => setAppInstalls(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))));
-    return () => { unsubAuth(); unsubQuotes(); unsubContacts(); unsubPdfs(); unsubNotices(); unsubJiboni(); unsubGazals(); unsubNamaz(); unsubAbout(); unsubTokens(); unsubInstalls(); };
+    const unsubBanner = onSnapshot(doc(db, "app_banner", "active"), (snapshot) => {
+      if (snapshot.exists()) {
+        const banner = snapshot.data();
+        setBannerMessage(banner.message || '');
+        setBannerActive(banner.active !== false);
+      }
+    });
+    return () => { unsubAuth(); unsubQuotes(); unsubContacts(); unsubPdfs(); unsubNotices(); unsubJiboni(); unsubGazals(); unsubNamaz(); unsubAbout(); unsubTokens(); unsubInstalls(); unsubBanner(); };
   }, []);
 
   const openSettings = () => {
@@ -566,8 +573,8 @@ function App() {
               <div style={{ flex: '1 1 180px', background: '#0f562a', color: '#fff', padding: '18px', borderRadius: '10px' }}><div>Total install records</div><strong style={{ fontSize: '30px' }}>{mobileAppInstalls.length}</strong></div>
               <div style={{ flex: '1 1 180px', background: '#2196F3', color: '#fff', padding: '18px', borderRadius: '10px' }}><div>Registered devices</div><strong style={{ fontSize: '30px' }}>{new Set(mobileAppInstalls.map(item => item.deviceId || item.installId || item.token || item.id)).size}</strong></div>
             </div>
-            <div style={{ overflowX: 'auto', background: '#fff', borderRadius: '8px', border: '1px solid #ddd' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '620px', fontSize: '13px' }}><thead><tr style={{ background: '#eef5f0', textAlign: 'left' }}>{['#', 'Phone / Device', 'Model', 'OS', 'Installed / Updated'].map(title => <th key={title} style={{ padding: '12px', borderBottom: '1px solid #ddd' }}>{title}</th>)}</tr></thead>
+              <div style={{ overflowX: 'auto', background: '#fff', borderRadius: '8px', border: '1px solid #ddd' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '720px', fontSize: '13px' }}><thead><tr style={{ background: '#eef5f0', textAlign: 'left' }}>{['#', 'Installed By / Phone', 'Model', 'OS', 'Installed / Updated'].map(title => <th key={title} style={{ padding: '12px', borderBottom: '1px solid #ddd' }}>{title}</th>)}</tr></thead>
                 <tbody>{mobileAppInstalls.map((item, index) => <tr key={item.id}><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{index + 1}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.phone || item.deviceName || item.device || item.deviceId || 'Unknown'}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.model || item.deviceModel || 'Unknown'}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.os || item.platform || item.osVersion || 'Unknown'}</td><td style={{ padding: '11px', borderBottom: '1px solid #eee' }}>{item.installedAt?.toDate ? item.installedAt.toDate().toLocaleString() : item.installedAt || '—'}</td></tr>)}</tbody>
               </table>
               {mobileAppInstalls.length === 0 && <p style={{ padding: '20px', color: '#666' }}>No mobile app install data found.</p>}
