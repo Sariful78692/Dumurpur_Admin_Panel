@@ -55,10 +55,12 @@ function App() {
   const [notifyBody, setNotifyBody] = useState('');
   const [isSendingNotify, setIsSendingNotify] = useState(false);
   const [bannerMessage, setBannerMessage] = useState('');
+  const [bannerHtml, setBannerHtml] = useState('');
   const [bannerActive, setBannerActive] = useState(true);
   const [bannerBold, setBannerBold] = useState(false);
   const [bannerItalic, setBannerItalic] = useState(false);
   const [bannerFontSize, setBannerFontSize] = useState(18);
+  const bannerEditorRef = useRef(null);
 
   const CLOUD_NAME = "ydypoxjj";
   const UPLOAD_PRESET = "App_database";
@@ -126,6 +128,7 @@ function App() {
       if (snapshot.exists()) {
         const banner = snapshot.data();
         setBannerMessage(banner.message || '');
+        setBannerHtml(banner.html || '');
         setBannerActive(banner.active !== false);
         setBannerBold(banner.bold === true);
         setBannerItalic(banner.italic === true);
@@ -176,9 +179,47 @@ function App() {
   const handleSaveBanner = async () => {
     if (!bannerMessage.trim()) { alert("Banner message লিখুন!"); return; }
     try {
-      await setDoc(doc(db, "app_banner", "active"), { message: bannerMessage.trim(), active: bannerActive, bold: bannerBold, italic: bannerItalic, fontSize: bannerFontSize, updatedAt: new Date() }, { merge: true });
+      const html = bannerEditorRef.current?.innerHTML || bannerHtml;
+      await setDoc(doc(db, "app_banner", "active"), { message: bannerMessage.trim(), html, active: bannerActive, bold: bannerBold, italic: bannerItalic, fontSize: bannerFontSize, updatedAt: new Date() }, { merge: true });
       alert("Banner saved successfully!");
     } catch (error) { alert("Banner save করতে সমস্যা হয়েছে।"); }
+  };
+
+  const applyBannerFormat = (command, value = null) => {
+    bannerEditorRef.current?.focus();
+    document.execCommand(command, false, value);
+    if (bannerEditorRef.current) {
+      setBannerHtml(bannerEditorRef.current.innerHTML);
+      setBannerMessage(bannerEditorRef.current.innerText);
+    }
+  };
+
+  const applyBannerFontSize = (size) => {
+    const editor = bannerEditorRef.current;
+    if (!editor) return;
+    editor.focus();
+    const selection = window.getSelection();
+    if (selection?.rangeCount && !selection.isCollapsed && editor.contains(selection.anchorNode)) {
+      const range = selection.getRangeAt(0);
+      const span = document.createElement('span');
+      span.style.fontSize = `${size}px`;
+      span.appendChild(range.extractContents());
+      range.insertNode(span);
+      selection.removeAllRanges();
+      selection.selectNodeContents(span);
+    }
+    setBannerFontSize(size);
+    setBannerHtml(editor.innerHTML);
+    setBannerMessage(editor.innerText);
+  };
+
+  const addBannerEmoji = (emoji) => {
+    bannerEditorRef.current?.focus();
+    document.execCommand('insertText', false, emoji);
+    if (bannerEditorRef.current) {
+      setBannerHtml(bannerEditorRef.current.innerHTML);
+      setBannerMessage(bannerEditorRef.current.innerText);
+    }
   };
 
   const uploadToCloudinaryWithProgress = (file, onProgress, resourceType = "auto") => {
@@ -686,17 +727,25 @@ function App() {
                 </div>
                 <div className="card-hover" style={{ ...boxStyle, border: '2px solid #D4AF37', backgroundColor: '#FFF8E1' }}>
                   <h3 style={{ marginTop: 0, color: '#8A6500', fontSize: '16px' }}>📢 App Banner</h3>
-                  <textarea value={bannerMessage} onChange={(e) => setBannerMessage(e.target.value)} placeholder="Banner message..." style={{ ...inputStyle, minHeight: '80px' }} />
+                  <div
+                    ref={bannerEditorRef}
+                    contentEditable
+                    suppressContentEditableWarning
+                    onInput={(e) => { setBannerHtml(e.currentTarget.innerHTML); setBannerMessage(e.currentTarget.innerText); }}
+                    dangerouslySetInnerHTML={{ __html: bannerHtml || bannerMessage.replace(/\n/g, '<br />') }}
+                    data-placeholder="Banner message..."
+                    style={{ ...inputStyle, minHeight: '140px', marginBottom: '8px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
+                  />
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', margin: '8px 0' }}>
-                    <button type="button" onClick={() => setBannerBold(value => !value)} aria-label="Toggle bold" style={{ ...formatButtonStyle, fontWeight: 'bold', backgroundColor: bannerBold ? '#D4AF37' : '#fff' }}>B</button>
-                    <button type="button" onClick={() => setBannerItalic(value => !value)} aria-label="Toggle italic" style={{ ...formatButtonStyle, fontStyle: 'italic', backgroundColor: bannerItalic ? '#D4AF37' : '#fff' }}>I</button>
-                    <button type="button" onClick={() => setBannerFontSize(size => Math.max(12, size - 2))} aria-label="Decrease font size" style={formatButtonStyle}>A−</button>
+                    <button type="button" onClick={() => { applyBannerFormat('bold'); setBannerBold(value => !value); }} aria-label="Toggle bold" style={{ ...formatButtonStyle, fontWeight: 'bold', backgroundColor: bannerBold ? '#D4AF37' : '#fff' }}>B</button>
+                    <button type="button" onClick={() => { applyBannerFormat('italic'); setBannerItalic(value => !value); }} aria-label="Toggle italic" style={{ ...formatButtonStyle, fontStyle: 'italic', backgroundColor: bannerItalic ? '#D4AF37' : '#fff' }}>I</button>
+                    <button type="button" onClick={() => applyBannerFontSize(Math.max(12, bannerFontSize - 2))} aria-label="Decrease selected text font size" style={formatButtonStyle}>A−</button>
                     <span style={{ minWidth: '42px', textAlign: 'center', fontSize: '12px' }}>{bannerFontSize}px</span>
-                    <button type="button" onClick={() => setBannerFontSize(size => Math.min(42, size + 2))} aria-label="Increase font size" style={formatButtonStyle}>A＋</button>
-                    {['😊', '❤️', '📢', '✨', '🕌'].map(emoji => <button type="button" key={emoji} onClick={() => setBannerMessage(message => `${message}${emoji}`)} aria-label={`Add ${emoji}`} style={formatButtonStyle}>{emoji}</button>)}
+                    <button type="button" onClick={() => applyBannerFontSize(Math.min(42, bannerFontSize + 2))} aria-label="Increase selected text font size" style={formatButtonStyle}>A＋</button>
+                    {['😊', '❤️', '📢', '✨', '🕌'].map(emoji => <button type="button" key={emoji} onClick={() => addBannerEmoji(emoji)} aria-label={`Add ${emoji}`} style={formatButtonStyle}>{emoji}</button>)}
                   </div>
                   <div style={{ marginBottom: '10px', padding: '12px', borderRadius: '5px', background: '#fff', border: '1px dashed #D4AF37', textAlign: 'center', fontWeight: bannerBold ? 'bold' : 'normal', fontStyle: bannerItalic ? 'italic' : 'normal', fontSize: `${bannerFontSize}px`, overflowWrap: 'anywhere' }}>
-                    {bannerMessage || 'Banner preview'}
+                    {bannerHtml ? <span dangerouslySetInnerHTML={{ __html: bannerHtml }} /> : (bannerMessage || 'Banner preview')}
                   </div>
                   <label style={{ display: 'flex', gap: '8px', alignItems: 'center', fontSize: '13px', marginBottom: '10px' }}><input type="checkbox" checked={bannerActive} onChange={(e) => setBannerActive(e.target.checked)} /> Show banner in app</label>
                   <button className="hover-btn" onClick={handleSaveBanner} style={{ width: '100%', padding: '10px', backgroundColor: '#B8860B', color: 'white', border: 'none', cursor: 'pointer', borderRadius: '4px', fontWeight: 'bold', fontSize: '13px' }}>Save Banner</button>
