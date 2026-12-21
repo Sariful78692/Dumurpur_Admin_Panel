@@ -62,6 +62,15 @@ function App() {
   const [bannerFontSize, setBannerFontSize] = useState(18);
   const bannerEditorRef = useRef(null);
 
+  // Keep the contentEditable DOM under our control. Updating its HTML through
+  // React on every keystroke resets the browser selection/caret to the start.
+  useEffect(() => {
+    const editor = bannerEditorRef.current;
+    if (!editor || document.activeElement === editor) return;
+    const nextHtml = bannerHtml || bannerMessage.replace(/\n/g, '<br />');
+    if (editor.innerHTML !== nextHtml) editor.innerHTML = nextHtml;
+  }, [bannerHtml, bannerMessage]);
+
   const CLOUD_NAME = "ydypoxjj";
   const UPLOAD_PRESET = "App_database";
 
@@ -732,7 +741,6 @@ function App() {
                     contentEditable
                     suppressContentEditableWarning
                     onInput={(e) => { setBannerHtml(e.currentTarget.innerHTML); setBannerMessage(e.currentTarget.innerText); }}
-                    dangerouslySetInnerHTML={{ __html: bannerHtml || bannerMessage.replace(/\n/g, '<br />') }}
                     data-placeholder="Banner message..."
                     style={{ ...inputStyle, minHeight: '140px', marginBottom: '8px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
                   />
