@@ -35,6 +35,13 @@ function App() {
   const [aboutList, setAboutList] = useState([]);
   const [pushTokens, setPushTokens] = useState([]);
   const [appInstalls, setAppInstalls] = useState([]);
+  const [linksList, setLinksList] = useState([]);
+  const [linkForms, setLinkForms] = useState({
+    location: { title: 'Location', description: 'Darbar Sharif location', icon: 'location', url: '' },
+    youtube: { title: 'YouTube', description: 'Official YouTube channel', icon: 'youtube', url: '' },
+    facebook: { title: 'Facebook', description: 'Official Facebook group', icon: 'facebook', url: '' },
+    whatsapp: { title: 'WhatsApp', description: 'Darbar WhatsApp group', icon: 'whatsapp', url: '' },
+  });
 
   // Form States
   const [author, setAuthor] = useState(''); const [quoteTitle, setQuoteTitle] = useState(''); const [quoteOrder, setQuoteOrder] = useState(''); const [quote, setQuote] = useState(''); const [quoteImage, setQuoteImage] = useState(null); const [quoteUploading, setQuoteUploading] = useState(false);
@@ -133,6 +140,11 @@ function App() {
       setPushTokens(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     });
     const unsubInstalls = onSnapshot(collection(db, "app_installs"), (snapshot) => setAppInstalls(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))));
+    const unsubLinks = onSnapshot(collection(db, "links"), (snapshot) => {
+      const saved = Object.fromEntries(snapshot.docs.map(item => [item.id, item.data()]));
+      setLinksList(snapshot.docs.map(item => ({ id: item.id, ...item.data() })));
+      setLinkForms(prev => Object.fromEntries(Object.entries(prev).map(([key, value]) => [key, { ...value, ...(saved[key] || {}) }])));
+    });
     const unsubBanner = onSnapshot(doc(db, "app_banner", "active"), (snapshot) => {
       if (snapshot.exists()) {
         const banner = snapshot.data();
@@ -144,8 +156,17 @@ function App() {
         setBannerFontSize(Math.min(42, Math.max(12, Number(banner.fontSize) || 18)));
       }
     });
-    return () => { unsubAuth(); unsubQuotes(); unsubContacts(); unsubPdfs(); unsubNotices(); unsubJiboni(); unsubGazals(); unsubNamaz(); unsubAbout(); unsubTokens(); unsubInstalls(); unsubBanner(); };
+    return () => { unsubAuth(); unsubQuotes(); unsubContacts(); unsubPdfs(); unsubNotices(); unsubJiboni(); unsubGazals(); unsubNamaz(); unsubAbout(); unsubTokens(); unsubInstalls(); unsubLinks(); unsubBanner(); };
   }, []);
+
+  const handleSaveLink = async (key) => {
+    const value = linkForms[key];
+    if (!value.url.trim()) { alert('Please enter a link.'); return; }
+    try {
+      await setDoc(doc(db, 'links', key), { ...value, url: value.url.trim(), order: { location: 1, youtube: 2, facebook: 3, whatsapp: 4 }[key], updatedAt: new Date() }, { merge: true });
+      alert(`${value.title} link saved successfully!`);
+    } catch (error) { alert('Error saving link.'); }
+  };
 
   const openSettings = () => {
     setNewUsername(adminAuth.username); setNewPassword(adminAuth.password); setNewRecoveryCode(adminAuth.recoveryCode || '1122'); setShowSettingsModal(true);
@@ -444,6 +465,7 @@ function App() {
     { id: 'pdfs', label: 'Manage PDFs', icon: '📚', hasSubmenu: true, submenuData: pdfTitles },
     { id: 'contacts', label: 'Manage Contacts', icon: '📞', hasSubmenu: false },
     { id: 'notices', label: 'Manage Notices', icon: '📌', hasSubmenu: false },
+    { id: 'links', label: 'Manage Links', icon: '🔗', hasSubmenu: false },
   ];
 
   const handleMainMenuClick = (item) => {
@@ -619,6 +641,22 @@ function App() {
               <div className="card-hover stats-box" style={{ flex: '1 1 120px', backgroundColor: '#ff5722', color: 'white', padding: '20px 15px', borderRadius: '10px', textAlign: 'center' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>PDFs</h4><h1 style={{margin: 0, fontSize: '32px'}}>{stats.pdfs}</h1></div>
               <div className="card-hover stats-box" style={{ flex: '1 1 120px', backgroundColor: '#2196F3', color: 'white', padding: '20px 15px', borderRadius: '10px', textAlign: 'center' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Contacts</h4><h1 style={{margin: 0, fontSize: '32px'}}>{stats.contacts}</h1></div>
               <div className="card-hover stats-box" style={{ flex: '1 1 120px', backgroundColor: '#9c27b0', color: 'white', padding: '20px 15px', borderRadius: '10px', textAlign: 'center' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Notices</h4><h1 style={{margin: 0, fontSize: '32px'}}>{stats.notices}</h1></div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'links' && (
+          <div>
+            <h2 style={{ color: '#075b43', marginTop: 0, borderBottom: '2px solid #c7a62a', paddingBottom: '10px', fontSize: '20px' }}>Manage App Links</h2>
+            <p style={{ color: '#555' }}>এই link-গুলো App-এর Contact & Links screen-এ realtime দেখাবে।</p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '15px' }}>
+              {Object.entries(linkForms).map(([key, value]) => (
+                <div key={key} style={boxStyle}>
+                  <h3 style={{ marginTop: 0, color: '#075b43' }}>{value.title}</h3>
+                  <input style={inputStyle} value={value.url} placeholder={`Paste ${value.title} URL`} onChange={e => setLinkForms(prev => ({ ...prev, [key]: { ...prev[key], url: e.target.value } }))} />
+                  <button className="hover-btn" onClick={() => handleSaveLink(key)} style={{ ...btnStyle, backgroundColor: '#075b43', margin: 0, padding: '10px 16px' }}>Save Link</button>
+                </div>
+              ))}
             </div>
           </div>
         )}
