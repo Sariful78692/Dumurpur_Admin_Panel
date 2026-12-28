@@ -669,7 +669,15 @@ function App() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '15px' }}>
               {Object.entries(linkForms).map(([key, value]) => (
                 <div key={key} style={boxStyle}>
-                  <h3 style={{ marginTop: 0, color: '#075b43' }}>{value.title}</h3>
+                  <input style={inputStyle} value={value.title} placeholder="Title" onChange={e => setLinkForms(prev => ({ ...prev, [key]: { ...prev[key], title: e.target.value } }))} />
+                  <input style={inputStyle} value={value.description} placeholder="Description" onChange={e => setLinkForms(prev => ({ ...prev, [key]: { ...prev[key], description: e.target.value } }))} />
+                  <select style={inputStyle} value={value.icon} onChange={e => setLinkForms(prev => ({ ...prev, [key]: { ...prev[key], icon: e.target.value } }))}>
+                    <option value="location">Location icon</option>
+                    <option value="youtube">YouTube icon</option>
+                    <option value="facebook">Facebook icon</option>
+                    <option value="whatsapp">WhatsApp icon</option>
+                    <option value="link">Generic link icon</option>
+                  </select>
                   <input style={inputStyle} value={value.url} placeholder={`Paste ${value.title} URL`} onChange={e => setLinkForms(prev => ({ ...prev, [key]: { ...prev[key], url: e.target.value } }))} />
                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                     <button className="hover-btn" onClick={() => handleSaveLink(key)} style={{ ...btnStyle, backgroundColor: '#075b43', margin: 0, padding: '10px 16px' }}>Save Link</button>
