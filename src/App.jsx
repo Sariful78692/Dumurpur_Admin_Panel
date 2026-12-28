@@ -6,7 +6,7 @@ import Login from './Login'; // লগইন পেজ ইমপোর্ট ক
 
 function App() {
   // Login State
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(() => localStorage.getItem('admin_logged_in') === 'true');
   const [adminAuth, setAdminAuth] = useState({ username: 'admin', password: '123456', recoveryCode: '1122' });
   const [authDocId, setAuthDocId] = useState(null);
 
@@ -166,6 +166,23 @@ function App() {
       await setDoc(doc(db, 'links', key), { ...value, url: value.url.trim(), order: { location: 1, youtube: 2, facebook: 3, whatsapp: 4 }[key], updatedAt: new Date() }, { merge: true });
       alert(`${value.title} link saved successfully!`);
     } catch (error) { alert('Error saving link.'); }
+  };
+
+  const handleEditLink = async (key) => {
+    const current = linkForms[key].url || '';
+    const next = window.prompt(`Enter new ${linkForms[key].title} URL:`, current);
+    if (next !== null && next.trim() && next.trim() !== current) {
+      setLinkForms(prev => ({ ...prev, [key]: { ...prev[key], url: next.trim() } }));
+      await setDoc(doc(db, 'links', key), { ...linkForms[key], url: next.trim(), updatedAt: new Date() }, { merge: true });
+    }
+  };
+
+  const handleRemoveLink = async (key) => {
+    if (!window.confirm(`Remove ${linkForms[key].title} link?`)) return;
+    try {
+      await deleteDoc(doc(db, 'links', key));
+      setLinkForms(prev => ({ ...prev, [key]: { ...prev[key], url: '' } }));
+    } catch (error) { alert('Error removing link.'); }
   };
 
   const openSettings = () => {
@@ -486,7 +503,7 @@ function App() {
   };
 
   if (!isLoggedIn) {
-    return <Login adminAuth={adminAuth} authDocId={authDocId} onLoginSuccess={() => setIsLoggedIn(true)} />;
+    return <Login adminAuth={adminAuth} authDocId={authDocId} onLoginSuccess={() => { localStorage.setItem('admin_logged_in', 'true'); setIsLoggedIn(true); }} />;
   }
 
   const displayGazals = selectedFilter ? gazalsList.filter(item => item.authorName?.trim() === selectedFilter) : gazalsList;
@@ -577,7 +594,7 @@ function App() {
           <p style={{ margin: '0 0 10px 0', fontSize: '12px', color: '#eaf7ee' }}>Logged in as: <strong>{adminAuth.username}</strong></p>
           <div style={{ display: 'flex', gap: '8px' }}>
             <button className="hover-btn" onClick={openSettings} style={{ flex: 1, padding: '7px', backgroundColor: '#2196F3', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>⚙️ Settings</button>
-            <button className="hover-btn" onClick={() => setIsLoggedIn(false)} style={{ flex: 1, padding: '7px', backgroundColor: '#F44336', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>Logout</button>
+            <button className="hover-btn" onClick={() => { localStorage.removeItem('admin_logged_in'); setIsLoggedIn(false); }} style={{ flex: 1, padding: '7px', backgroundColor: '#F44336', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}>Logout</button>
           </div>
         </div>
       </div>
@@ -654,7 +671,11 @@ function App() {
                 <div key={key} style={boxStyle}>
                   <h3 style={{ marginTop: 0, color: '#075b43' }}>{value.title}</h3>
                   <input style={inputStyle} value={value.url} placeholder={`Paste ${value.title} URL`} onChange={e => setLinkForms(prev => ({ ...prev, [key]: { ...prev[key], url: e.target.value } }))} />
-                  <button className="hover-btn" onClick={() => handleSaveLink(key)} style={{ ...btnStyle, backgroundColor: '#075b43', margin: 0, padding: '10px 16px' }}>Save Link</button>
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    <button className="hover-btn" onClick={() => handleSaveLink(key)} style={{ ...btnStyle, backgroundColor: '#075b43', margin: 0, padding: '10px 16px' }}>Save Link</button>
+                    <button className="hover-btn" onClick={() => handleEditLink(key)} style={{ ...btnStyle, backgroundColor: '#2196F3', margin: 0, padding: '10px 16px' }}>Edit</button>
+                    <button className="hover-btn" onClick={() => handleRemoveLink(key)} style={{ ...btnStyle, backgroundColor: '#F44336', margin: 0, padding: '10px 16px' }}>Remove</button>
+                  </div>
                 </div>
               ))}
             </div>
