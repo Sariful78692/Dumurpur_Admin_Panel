@@ -4,10 +4,12 @@ import logo from './assets/Dumurpur_logo-square.png';
 import { collection, addDoc, doc, deleteDoc, updateDoc, setDoc, onSnapshot } from 'firebase/firestore';
 import Login from './Login'; // লগইন পেজ ইমপোর্ট করা হলো
 
+const DEFAULT_ADMIN_AUTH = { username: 'admin', password: '123456', recoveryCode: '1122' };
+
 function App() {
   // Login State
   const [isLoggedIn, setIsLoggedIn] = useState(() => localStorage.getItem('admin_logged_in') === 'true');
-  const [adminAuth, setAdminAuth] = useState({ username: 'admin', password: '123456', recoveryCode: '1122' });
+  const [adminAuth, setAdminAuth] = useState(DEFAULT_ADMIN_AUTH);
   const [authDocId, setAuthDocId] = useState(null);
 
   // Active Tab & Sidebar State
@@ -35,7 +37,6 @@ function App() {
   const [aboutList, setAboutList] = useState([]);
   const [pushTokens, setPushTokens] = useState([]);
   const [appInstalls, setAppInstalls] = useState([]);
-  const [linksList, setLinksList] = useState([]);
   const [linkForms, setLinkForms] = useState({
     location: { title: 'Location', description: 'Darbar Sharif location', icon: 'location', url: '' },
     youtube: { title: 'YouTube', description: 'Official YouTube channel', icon: 'youtube', url: '' },
@@ -99,7 +100,7 @@ function App() {
 
   useEffect(() => {
     const unsubAuth = onSnapshot(collection(db, "admin_credentials"), (snapshot) => {
-      if (snapshot.empty) addDoc(collection(db, "admin_credentials"), adminAuth).then(docRef => setAuthDocId(docRef.id));
+      if (snapshot.empty) addDoc(collection(db, "admin_credentials"), DEFAULT_ADMIN_AUTH).then(docRef => setAuthDocId(docRef.id));
       else { setAdminAuth(snapshot.docs[0].data()); setAuthDocId(snapshot.docs[0].id); }
     });
     const unsubQuotes = onSnapshot(collection(db, "quotes"), (snapshot) => {
@@ -142,7 +143,6 @@ function App() {
     const unsubInstalls = onSnapshot(collection(db, "app_installs"), (snapshot) => setAppInstalls(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))));
     const unsubLinks = onSnapshot(collection(db, "links"), (snapshot) => {
       const saved = Object.fromEntries(snapshot.docs.map(item => [item.id, item.data()]));
-      setLinksList(snapshot.docs.map(item => ({ id: item.id, ...item.data() })));
       setLinkForms(prev => Object.fromEntries(Object.entries(prev).map(([key, value]) => [key, { ...value, ...(saved[key] || {}) }])));
     });
     const unsubBanner = onSnapshot(doc(db, "app_banner", "active"), (snapshot) => {
@@ -165,7 +165,7 @@ function App() {
     try {
       await setDoc(doc(db, 'links', key), { ...value, url: value.url.trim(), order: { location: 1, youtube: 2, facebook: 3, whatsapp: 4 }[key], updatedAt: new Date() }, { merge: true });
       alert(`${value.title} link saved successfully!`);
-    } catch (error) { alert('Error saving link.'); }
+    } catch { alert('Error saving link.'); }
   };
 
   const handleEditLink = async (key) => {
@@ -182,7 +182,7 @@ function App() {
     try {
       await deleteDoc(doc(db, 'links', key));
       setLinkForms(prev => ({ ...prev, [key]: { ...prev[key], url: '' } }));
-    } catch (error) { alert('Error removing link.'); }
+    } catch { alert('Error removing link.'); }
   };
 
   const openSettings = () => {
@@ -191,10 +191,11 @@ function App() {
 
   const handleSaveSettings = async () => {
     if(newUsername === "" || newPassword === "" || newRecoveryCode === "") { alert("কোনো ঘর ফাঁকা রাখা যাবে না!"); return; }
+    if (!authDocId) { alert("Admin credentials are still loading. Please try again."); return; }
     try {
       await updateDoc(doc(db, "admin_credentials", authDocId), { username: newUsername, password: newPassword, recoveryCode: newRecoveryCode });
       alert("অ্যাডমিন সেটিংস সফলভাবে আপডেট হয়েছে!"); setShowSettingsModal(false);
-    } catch (error) { alert("সমস্যা হয়েছে!"); }
+    } catch { alert("সমস্যা হয়েছে!"); }
   };
 
   const handleSendNotification = async () => {
@@ -219,7 +220,7 @@ function App() {
       const result = (await Promise.all(responses.map(response => response.json()))).flatMap(data => data.data || []);
       if (result.some(ticket => ticket.status === 'error')) throw new Error('Expo rejected a notification');
       alert("সবার কাছে নোটিফিকেশন পাঠানো হয়েছে!"); setNotifyTitle(''); setNotifyBody('');
-    } catch (error) { alert("নোটিফিকেশন পাঠাতে সমস্যা হয়েছে।"); }
+    } catch { alert("নোটিফিকেশন পাঠাতে সমস্যা হয়েছে।"); }
     setIsSendingNotify(false);
   };
 
@@ -229,7 +230,7 @@ function App() {
       const html = bannerEditorRef.current?.innerHTML || bannerHtml;
       await setDoc(doc(db, "app_banner", "active"), { message: bannerMessage.trim(), html, active: bannerActive, bold: bannerBold, italic: bannerItalic, fontSize: bannerFontSize, updatedAt: new Date() }, { merge: true });
       alert("Banner saved successfully!");
-    } catch (error) { alert("Banner save করতে সমস্যা হয়েছে।"); }
+    } catch { alert("Banner save করতে সমস্যা হয়েছে।"); }
   };
 
   const applyBannerFormat = (command, value = null) => {
@@ -290,49 +291,6 @@ function App() {
     });
   };
 
-  const uploadPDFInChunks = async (file, onProgress) => {
-    const chunkSize = 6 * 1024 * 1024;
-    const uploadId = (window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`).replace(/[^a-zA-Z0-9-]/g, '');
-    const endpoint = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/raw/upload`;
-    let start = 0;
-    let finalResponse = null;
-
-    while (start < file.size) {
-      const end = Math.min(start + chunkSize, file.size) - 1;
-      const formData = new FormData();
-      formData.append("file", file.slice(start, end + 1), file.name);
-      formData.append("upload_preset", UPLOAD_PRESET);
-      const response = await new Promise((resolve, reject) => {
-        const xhr = new XMLHttpRequest(); xhrRef.current = xhr;
-        xhr.open("POST", endpoint, true);
-        xhr.timeout = 120000;
-        xhr.setRequestHeader("X-Unique-Upload-Id", uploadId);
-        xhr.setRequestHeader("Content-Range", `bytes ${start}-${end}/${file.size}`);
-        xhr.upload.onprogress = (event) => {
-          if (event.lengthComputable) onProgress(Math.round(((start + event.loaded) * 100) / file.size));
-        };
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) {
-            try { resolve(JSON.parse(xhr.responseText)); } catch { reject(new Error("Invalid upload response")); }
-          } else {
-            let message = `Upload failed (${xhr.status})`;
-            try { message = JSON.parse(xhr.responseText)?.error?.message || message; } catch { /* keep status */ }
-            reject(new Error(message));
-          }
-        };
-        xhr.onerror = () => reject(new Error("Network error"));
-        xhr.ontimeout = () => reject(new Error("Upload timed out. Please try again."));
-        xhr.onabort = () => reject(new Error("Upload cancelled"));
-        xhr.send(formData);
-      });
-      finalResponse = response;
-      start = end + 1;
-      onProgress(Math.round((start * 100) / file.size));
-    }
-    if (!finalResponse?.secure_url) throw new Error("Cloudinary did not return a PDF URL");
-    return finalResponse.secure_url;
-  };
-
   const handleCancelUpload = () => { if (xhrRef.current) xhrRef.current.abort(); setUploading(false); setUploadProgress(0); alert("আপলোড বাতিল করা হয়েছে!"); };
 
   const handleSaveQuote = async () => {
@@ -342,7 +300,7 @@ function App() {
         let imageUrl = ""; if (quoteImage) imageUrl = await uploadToCloudinaryWithProgress(quoteImage, () => {});
         await addDoc(collection(db, "quotes"), { authorName: author, title: quoteTitle || "উপদেশ", order: Number(quoteOrder) || 0, bani: quote, imageUrl: imageUrl, dateAdded: new Date() });
         alert("বাণী সফলভাবে সেভ হয়েছে!"); setAuthor(''); setQuoteTitle(''); setQuoteOrder(''); setQuote(''); setQuoteImage(null); setQuoteUploading(false);
-      } catch (error) { alert("সমস্যা হয়েছে।"); setQuoteUploading(false); }
+      } catch { alert("সমস্যা হয়েছে।"); setQuoteUploading(false); }
     } else alert("নাম এবং বাণী লিখুন!");
   };
 
@@ -353,7 +311,7 @@ function App() {
         let imageUrl = ""; if (jiboniImage) imageUrl = await uploadToCloudinaryWithProgress(jiboniImage, () => {});
         await addDoc(collection(db, "jiboni"), { authorName: jiboniAuthor, title: jiboniTitle || "উপাধি", description: jiboniDesc, order: Number(jiboniOrder) || 0, imageUrl: imageUrl, dateAdded: new Date() });
         alert("জীবনী সফলভাবে সেভ হয়েছে!"); setJiboniAuthor(''); setJiboniTitle(''); setJiboniDesc(''); setJiboniOrder(''); setJiboniImage(null); setJiboniUploading(false);
-      } catch (error) { alert("সমস্যা হয়েছে।"); setJiboniUploading(false); }
+      } catch { alert("সমস্যা হয়েছে।"); setJiboniUploading(false); }
     } else alert("নাম এবং বিবরণ লিখুন!");
   };
 
@@ -364,7 +322,7 @@ function App() {
         let imageUrl = ""; if (gazalImage) imageUrl = await uploadToCloudinaryWithProgress(gazalImage, () => {});
         await addDoc(collection(db, "gazals"), { authorName: gazalAuthor, title: gazalTitle || "শিরোনাম", description: gazalDesc, order: Number(gazalOrder) || 0, imageUrl: imageUrl, dateAdded: new Date() });
         alert("গজল সফলভাবে সেভ হয়েছে!"); setGazalAuthor(''); setGazalTitle(''); setGazalDesc(''); setGazalOrder(''); setGazalImage(null); setGazalUploading(false);
-      } catch (error) { alert("সমস্যা হয়েছে।"); setGazalUploading(false); }
+      } catch { alert("সমস্যা হয়েছে।"); setGazalUploading(false); }
     } else alert("নাম এবং লিরিক্স লিখুন!");
   };
 
@@ -375,7 +333,7 @@ function App() {
         let imageUrl = ""; if (namazImage) imageUrl = await uploadToCloudinaryWithProgress(namazImage, () => {});
         await addDoc(collection(db, "namaz_shiksha"), { title: namazTitle, description: namazDesc, order: Number(namazOrder) || 0, imageUrl: imageUrl, dateAdded: new Date() });
         alert("নামাজ শিক্ষার অধ্যায় সেভ হয়েছে!"); setNamazTitle(''); setNamazDesc(''); setNamazOrder(''); setNamazImage(null); setNamazUploading(false);
-      } catch (error) { alert("সমস্যা হয়েছে।"); setNamazUploading(false); }
+      } catch { alert("সমস্যা হয়েছে।"); setNamazUploading(false); }
     } else alert("শিরোনাম এবং বিবরণ লিখুন!");
   };
 
@@ -386,7 +344,7 @@ function App() {
         let imageUrl = ""; if (aboutImage) imageUrl = await uploadToCloudinaryWithProgress(aboutImage, () => {});
         await addDoc(collection(db, "about"), { title: aboutTitle, description: aboutDesc, order: Number(aboutOrder) || 0, imageUrl: imageUrl, dateAdded: new Date() });
         alert("About তথ্য সেভ হয়েছে!"); setAboutTitle(''); setAboutDesc(''); setAboutOrder(''); setAboutImage(null); setAboutUploading(false);
-      } catch (error) { alert("সমস্যা হয়েছে।"); setAboutUploading(false); }
+      } catch { alert("সমস্যা হয়েছে।"); setAboutUploading(false); }
     } else alert("শিরোনাম এবং বিবরণ লিখুন!");
   };
 
@@ -397,7 +355,7 @@ function App() {
         let imageUrl = ""; if (contactImage) imageUrl = await uploadToCloudinaryWithProgress(contactImage, () => {});
         await addDoc(collection(db, "contacts"), { name: contactName, phone: contactNumber, imageUrl: imageUrl, dateAdded: new Date() });
         alert("কন্টাক্ট সেভ হয়েছে!"); setContactName(''); setContactNumber(''); setContactImage(null); setContactUploading(false);
-      } catch (error) { alert("সমস্যা হয়েছে।"); setContactUploading(false); }
+      } catch { alert("সমস্যা হয়েছে।"); setContactUploading(false); }
     } else alert("নাম এবং নম্বর লিখুন!");
   };
 
@@ -422,13 +380,13 @@ function App() {
         let imageUrl = ""; if (noticeImage) imageUrl = await uploadToCloudinaryWithProgress(noticeImage, () => {});
         await addDoc(collection(db, "notices"), { title: noticeTitle, description: noticeDesc, imageUrl: imageUrl, dateAdded: new Date() });
         alert("বিজ্ঞপ্তি প্রকাশিত হয়েছে!"); setNoticeTitle(''); setNoticeDesc(''); setNoticeImage(null); setNoticeUploading(false);
-      } catch (error) { alert("সমস্যা হয়েছে।"); setNoticeUploading(false); }
+      } catch { alert("সমস্যা হয়েছে।"); setNoticeUploading(false); }
     } else alert("শিরোনাম এবং বিবরণ লিখুন!");
   };
 
   const handleDelete = async (collectionName, id) => {
     if (window.confirm("Are you sure you want to delete this?")) {
-      try { await deleteDoc(doc(db, collectionName, id)); alert("Deleted successfully!"); } catch (error) { alert("Error deleting data."); }
+      try { await deleteDoc(doc(db, collectionName, id)); alert("Deleted successfully!"); } catch { alert("Error deleting data."); }
     }
   };
 
@@ -439,7 +397,7 @@ function App() {
         const newImageUrl = await uploadToCloudinaryWithProgress(file, () => {});
         await updateDoc(doc(db, collectionName, id), { imageUrl: newImageUrl });
         alert("Image updated successfully!");
-      } catch (error) { alert("Error updating image."); }
+      } catch { alert("Error updating image."); }
     }
   };
 
@@ -453,7 +411,7 @@ function App() {
           const finalVal = fieldToUpdate === "order" ? Number(newValue) : newValue;
           await updateDoc(doc(db, collectionName, id), { [fieldToUpdate]: finalVal });
           alert("Updated successfully!");
-        } catch (error) { alert("Error updating data."); }
+        } catch { alert("Error updating data."); }
       }
     }
   };
@@ -462,7 +420,7 @@ function App() {
     try {
       await updateDoc(doc(db, editModal.collectionName, editModal.id), { [editModal.fieldToUpdate]: editModal.value });
       alert("Updated successfully!"); setEditModal({ isOpen: false, collectionName: '', id: '', fieldToUpdate: '', value: '' });
-    } catch (error) { alert("Error updating data."); }
+    } catch { alert("Error updating data."); }
   };
 
   const gazalAuthors = Array.from(new Set(gazalsList.map(item => item.authorName?.trim()).filter(Boolean))).sort();

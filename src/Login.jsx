@@ -29,11 +29,12 @@ function Login({ adminAuth, authDocId, onLoginSuccess }) {
 
   const handleResetPassword = async () => {
     if (newForgotPass.length < 4) { alert("পাসওয়ার্ড অন্তত ৪ অক্ষরের হতে হবে!"); return; }
+    if (!authDocId) { alert("Admin credentials are still loading. Please try again."); return; }
     try {
       await updateDoc(doc(db, "admin_credentials", authDocId), { password: newForgotPass });
       alert("পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে! এবার নতুন পাসওয়ার্ড দিয়ে লগইন করুন।");
       setShowForgotModal(false); setForgotStep(1); setForgotRecoveryCode(''); setNewForgotPass('');
-    } catch (e) { alert("সমস্যা হয়েছে!"); }
+    } catch { alert("সমস্যা হয়েছে!"); }
   };
 
   return (
