@@ -40,6 +40,8 @@ function App() {
   const [welcomeImageUrl, setWelcomeImageUrl] = useState('');
   const [welcomeImageOrder, setWelcomeImageOrder] = useState('');
   const [editingWelcomeImage, setEditingWelcomeImage] = useState(null);
+  const [welcomeImageFile, setWelcomeImageFile] = useState(null);
+  const [welcomeImageUploading, setWelcomeImageUploading] = useState(false);
   const [pushTokens, setPushTokens] = useState([]);
   const [appInstalls, setAppInstalls] = useState([]);
   const [linkForms, setLinkForms] = useState({
@@ -191,18 +193,24 @@ function App() {
   };
 
   const handleSaveWelcomeImage = async () => {
-    const url = welcomeImageUrl.trim();
+    let url = welcomeImageUrl.trim();
+    if (welcomeImageFile) {
+      setWelcomeImageUploading(true);
+      try { url = await uploadToCloudinaryWithProgress(welcomeImageFile, () => {}, 'image'); }
+      catch { alert('Image upload failed.'); setWelcomeImageUploading(false); return; }
+      setWelcomeImageUploading(false);
+    }
     if (!url) { alert('Please enter an image URL.'); return; }
     const data = { image: url, order: Number(welcomeImageOrder) || 0, updatedAt: new Date() };
     try {
       if (editingWelcomeImage) await updateDoc(doc(db, 'welcome_images', editingWelcomeImage), data);
       else await addDoc(collection(db, 'welcome_images'), data);
-      setWelcomeImageUrl(''); setWelcomeImageOrder(''); setEditingWelcomeImage(null);
+      setWelcomeImageUrl(''); setWelcomeImageOrder(''); setWelcomeImageFile(null); setEditingWelcomeImage(null);
     } catch { alert('Could not save welcome image.'); }
   };
 
   const handleEditWelcomeImage = (image) => {
-    setEditingWelcomeImage(image.id); setWelcomeImageUrl(image.url || ''); setWelcomeImageOrder(image.order ?? '');
+    setEditingWelcomeImage(image.id); setWelcomeImageUrl(image.url || ''); setWelcomeImageOrder(image.order ?? ''); setWelcomeImageFile(null);
     setActiveTab('welcome_images');
   };
 
@@ -652,8 +660,11 @@ function App() {
             <h2 style={{ color: '#075b43', marginTop: 0, borderBottom: '2px solid #c7a62a', paddingBottom: '10px' }}>Welcome Images</h2>
             <div style={boxStyle}>
               <input style={inputStyle} value={welcomeImageUrl} onChange={e => setWelcomeImageUrl(e.target.value)} placeholder="Paste image URL (https://...)" />
+              <label style={{ display: 'block', marginBottom: '14px', fontSize: '13px', color: '#555' }}>অথবা ছবি বেছে নিন / ক্যামেরায় ছবি তুলুন:
+                <input type="file" accept="image/*" capture="environment" onChange={e => setWelcomeImageFile(e.target.files?.[0] || null)} style={{ display: 'block', marginTop: '7px' }} />
+              </label>
               <input style={inputStyle} type="number" value={welcomeImageOrder} onChange={e => setWelcomeImageOrder(e.target.value)} placeholder="Order (1, 2, 3...)" />
-              <button className="hover-btn" onClick={handleSaveWelcomeImage} style={{ ...btnStyle, backgroundColor: '#075b43', marginLeft: 0, padding: '10px 18px' }}>{editingWelcomeImage ? 'Update Image' : 'Add Image'}</button>
+              <button className="hover-btn" onClick={handleSaveWelcomeImage} disabled={welcomeImageUploading} style={{ ...btnStyle, backgroundColor: '#075b43', marginLeft: 0, padding: '10px 18px' }}>{welcomeImageUploading ? 'Uploading...' : (editingWelcomeImage ? 'Update Image' : 'Add Image')}</button>
               {editingWelcomeImage && <button onClick={() => { setEditingWelcomeImage(null); setWelcomeImageUrl(''); setWelcomeImageOrder(''); }} style={{ ...btnStyle, backgroundColor: '#777', padding: '10px 18px' }}>Cancel</button>}
             </div>
             {welcomeImages.length === 0 ? <p>No welcome images added yet.</p> : welcomeImages.map(image => (
