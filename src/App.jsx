@@ -682,15 +682,6 @@ function App() {
         {activeTab === 'dashboard' && (
           <div>
             <h2 className="welcome-text" style={{ color: '#333', marginTop: 0, marginBottom: '25px', fontSize: '22px' }}>Welcome Dumurpur Chistiya Nizamiya Dorbar Shorif</h2>
-            <img
-              src={welcomeImages[welcomeImageIndex]?.url || '/KhankahSarif.jpg'}
-              alt="Welcome"
-              onError={(event) => {
-                if (event.currentTarget.src.endsWith('/KhankahSarif.jpg')) return;
-                event.currentTarget.src = '/KhankahSarif.jpg';
-              }}
-              style={{ width: '100%', maxHeight: '360px', objectFit: 'cover', borderRadius: '10px', marginBottom: '20px' }}
-            />
             <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap' }}>
               <div className="card-hover stats-box" style={{ flex: '1 1 120px', backgroundColor: '#673ab7', color: 'white', padding: '20px 15px', borderRadius: '10px', textAlign: 'center' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Gazals</h4><h1 style={{margin: 0, fontSize: '32px'}}>{stats.gazals}</h1></div>
               <div className="card-hover stats-box" style={{ flex: '1 1 120px', backgroundColor: '#e91e63', color: 'white', padding: '20px 15px', borderRadius: '10px', textAlign: 'center' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Jiboni</h4><h1 style={{margin: 0, fontSize: '32px'}}>{stats.jibonis}</h1></div>
