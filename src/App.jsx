@@ -35,6 +35,8 @@ function App() {
   const [gazalsList, setGazalsList] = useState([]);
   const [namaz_shikshaList, setnamaz_shikshaList] = useState([]);
   const [aboutList, setAboutList] = useState([]);
+  const [welcomeImages, setWelcomeImages] = useState([]);
+  const [welcomeImageIndex, setWelcomeImageIndex] = useState(0);
   const [pushTokens, setPushTokens] = useState([]);
   const [appInstalls, setAppInstalls] = useState([]);
   const [linkForms, setLinkForms] = useState({
@@ -137,6 +139,15 @@ function App() {
       fetched.sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
       setAboutList(fetched); setStats(prev => ({ ...prev, about: snapshot.size }));
     });
+    const unsubWelcomeImages = onSnapshot(collection(db, "welcome_images"), (snapshot) => {
+      const fetched = snapshot.docs
+        .map(item => ({ id: item.id, ...item.data() }))
+        .map(item => ({ ...item, url: item.image || item.imageUrl || item.photoUrl || item.photo }))
+        .filter(item => typeof item.url === 'string' && item.url.trim())
+        .sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+      setWelcomeImages(fetched);
+      setWelcomeImageIndex(0);
+    }, () => setWelcomeImages([]));
     const unsubTokens = onSnapshot(collection(db, "notification_tokens"), (snapshot) => {
       setPushTokens(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     });
@@ -156,8 +167,16 @@ function App() {
         setBannerFontSize(Math.min(42, Math.max(12, Number(banner.fontSize) || 18)));
       }
     });
-    return () => { unsubAuth(); unsubQuotes(); unsubContacts(); unsubPdfs(); unsubNotices(); unsubJiboni(); unsubGazals(); unsubNamaz(); unsubAbout(); unsubTokens(); unsubInstalls(); unsubLinks(); unsubBanner(); };
+    return () => { unsubAuth(); unsubQuotes(); unsubContacts(); unsubPdfs(); unsubNotices(); unsubJiboni(); unsubGazals(); unsubNamaz(); unsubAbout(); unsubWelcomeImages(); unsubTokens(); unsubInstalls(); unsubLinks(); unsubBanner(); };
   }, []);
+
+  useEffect(() => {
+    if (welcomeImages.length < 2) return undefined;
+    const intervalId = window.setInterval(() => {
+      setWelcomeImageIndex(current => (current + 1) % welcomeImages.length);
+    }, 2000);
+    return () => window.clearInterval(intervalId);
+  }, [welcomeImages.length]);
 
   const handleSaveLink = async (key) => {
     const value = linkForms[key];
@@ -607,6 +626,15 @@ function App() {
         {activeTab === 'dashboard' && (
           <div>
             <h2 className="welcome-text" style={{ color: '#333', marginTop: 0, marginBottom: '25px', fontSize: '22px' }}>Welcome Dumurpur Chistiya Nizamiya Dorbar Shorif</h2>
+            <img
+              src={welcomeImages[welcomeImageIndex]?.url || '/KhankahSarif.jpg'}
+              alt="Welcome"
+              onError={(event) => {
+                if (event.currentTarget.src.endsWith('/KhankahSarif.jpg')) return;
+                event.currentTarget.src = '/KhankahSarif.jpg';
+              }}
+              style={{ width: '100%', maxHeight: '360px', objectFit: 'cover', borderRadius: '10px', marginBottom: '20px' }}
+            />
             <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap' }}>
               <div className="card-hover stats-box" style={{ flex: '1 1 120px', backgroundColor: '#673ab7', color: 'white', padding: '20px 15px', borderRadius: '10px', textAlign: 'center' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Gazals</h4><h1 style={{margin: 0, fontSize: '32px'}}>{stats.gazals}</h1></div>
               <div className="card-hover stats-box" style={{ flex: '1 1 120px', backgroundColor: '#e91e63', color: 'white', padding: '20px 15px', borderRadius: '10px', textAlign: 'center' }}><h4 style={{margin: '0 0 10px 0', fontSize:'14px'}}>Jiboni</h4><h1 style={{margin: 0, fontSize: '32px'}}>{stats.jibonis}</h1></div>
