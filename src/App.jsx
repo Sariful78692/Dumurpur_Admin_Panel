@@ -37,6 +37,9 @@ function App() {
   const [aboutList, setAboutList] = useState([]);
   const [welcomeImages, setWelcomeImages] = useState([]);
   const [welcomeImageIndex, setWelcomeImageIndex] = useState(0);
+  const [welcomeImageUrl, setWelcomeImageUrl] = useState('');
+  const [welcomeImageOrder, setWelcomeImageOrder] = useState('');
+  const [editingWelcomeImage, setEditingWelcomeImage] = useState(null);
   const [pushTokens, setPushTokens] = useState([]);
   const [appInstalls, setAppInstalls] = useState([]);
   const [linkForms, setLinkForms] = useState({
@@ -185,6 +188,27 @@ function App() {
       await setDoc(doc(db, 'links', key), { ...value, url: value.url.trim(), order: { location: 1, youtube: 2, facebook: 3, whatsapp: 4 }[key], updatedAt: new Date() }, { merge: true });
       alert(`${value.title} link saved successfully!`);
     } catch { alert('Error saving link.'); }
+  };
+
+  const handleSaveWelcomeImage = async () => {
+    const url = welcomeImageUrl.trim();
+    if (!url) { alert('Please enter an image URL.'); return; }
+    const data = { image: url, order: Number(welcomeImageOrder) || 0, updatedAt: new Date() };
+    try {
+      if (editingWelcomeImage) await updateDoc(doc(db, 'welcome_images', editingWelcomeImage), data);
+      else await addDoc(collection(db, 'welcome_images'), data);
+      setWelcomeImageUrl(''); setWelcomeImageOrder(''); setEditingWelcomeImage(null);
+    } catch { alert('Could not save welcome image.'); }
+  };
+
+  const handleEditWelcomeImage = (image) => {
+    setEditingWelcomeImage(image.id); setWelcomeImageUrl(image.url || ''); setWelcomeImageOrder(image.order ?? '');
+    setActiveTab('welcome_images');
+  };
+
+  const handleDeleteWelcomeImage = async (id) => {
+    if (!window.confirm('Delete this welcome image?')) return;
+    try { await deleteDoc(doc(db, 'welcome_images', id)); } catch { alert('Could not delete welcome image.'); }
   };
 
   const handleEditLink = async (key) => {
@@ -450,6 +474,7 @@ function App() {
   const menuItems = [
     { id: 'installs', label: 'App Installs', icon: '📱', hasSubmenu: false },
     { id: 'dashboard', label: 'Dashboard', icon: '🏠', hasSubmenu: false },
+    { id: 'welcome_images', label: 'Welcome Images', icon: '🖼️', hasSubmenu: false },
     { id: 'add', label: 'Add Content', icon: '➕', hasSubmenu: false },
     { id: 'gazals', label: 'Manage Gazals', icon: '🎶', hasSubmenu: true, submenuData: gazalAuthors },
     { id: 'jiboni', label: 'Manage Jiboni', icon: '📖', hasSubmenu: true, submenuData: jiboniAuthors },
@@ -619,6 +644,26 @@ function App() {
                 <button className="hover-btn" onClick={handleSaveModal} style={{ padding: '8px 18px', backgroundColor: '#4CAF50', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '13px', fontWeight: 'bold' }}>Save Changes</button>
               </div>
             </div>
+          </div>
+        )}
+
+        {activeTab === 'welcome_images' && (
+          <div>
+            <h2 style={{ color: '#075b43', marginTop: 0, borderBottom: '2px solid #c7a62a', paddingBottom: '10px' }}>Welcome Images</h2>
+            <div style={boxStyle}>
+              <input style={inputStyle} value={welcomeImageUrl} onChange={e => setWelcomeImageUrl(e.target.value)} placeholder="Paste image URL (https://...)" />
+              <input style={inputStyle} type="number" value={welcomeImageOrder} onChange={e => setWelcomeImageOrder(e.target.value)} placeholder="Order (1, 2, 3...)" />
+              <button className="hover-btn" onClick={handleSaveWelcomeImage} style={{ ...btnStyle, backgroundColor: '#075b43', marginLeft: 0, padding: '10px 18px' }}>{editingWelcomeImage ? 'Update Image' : 'Add Image'}</button>
+              {editingWelcomeImage && <button onClick={() => { setEditingWelcomeImage(null); setWelcomeImageUrl(''); setWelcomeImageOrder(''); }} style={{ ...btnStyle, backgroundColor: '#777', padding: '10px 18px' }}>Cancel</button>}
+            </div>
+            {welcomeImages.length === 0 ? <p>No welcome images added yet.</p> : welcomeImages.map(image => (
+              <div key={image.id} style={{ ...boxStyle, display: 'flex', gap: '15px', alignItems: 'center' }}>
+                <img src={image.url} alt="Welcome" style={{ width: '110px', height: '70px', objectFit: 'cover', borderRadius: '6px' }} />
+                <div style={{ flex: 1, overflow: 'hidden' }}><div style={{ fontSize: '13px', wordBreak: 'break-all' }}>{image.url}</div><small>Order: {image.order ?? 0}</small></div>
+                <button onClick={() => handleEditWelcomeImage(image)} style={{ ...btnStyle, backgroundColor: '#2196F3' }}>Edit</button>
+                <button onClick={() => handleDeleteWelcomeImage(image.id)} style={{ ...btnStyle, backgroundColor: '#F44336' }}>Delete</button>
+              </div>
+            ))}
           </div>
         )}
 
